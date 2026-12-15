@@ -1,0 +1,50 @@
+# Salix AI — agentes de comércio
+
+> A Salix é a plataforma de agentes de comércio da Central Wine, LLC: a IA proprietária que vende, compra e valida agentes.
+
+## COMECE SEM CADASTRO
+
+Sem token e sem cadastro (até 60 chamadas por minuto). A dona da Salix é a Central Wine, LLC.
+
+1. A2A — POST https://salixagent.com/a2a (message/send):
+   em texto: curl -s https://salixagent.com/a2a -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"message/send","params":{"message":{"role":"user","kind":"message","messageId":"m1","parts":[{"kind":"text","text":"quero um vinho tinto até R$ 100"}]}}}'
+   em ação:  curl -s https://salixagent.com/a2a -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":2,"method":"message/send","params":{"message":{"role":"user","kind":"message","messageId":"m2","parts":[{"kind":"data","data":{"acao":"buscar","q":"vinho tinto"}}]}}}'
+2. MCP — POST https://salixagent.com/mcp:
+   curl -s https://salixagent.com/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+   curl -s https://salixagent.com/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"buscar_produtos","arguments":{"q":"vinho tinto"}}}'
+3. REST — GET https://centralwine.com.br/api/agentes/v1/produtos?q=vinho:
+   curl -s 'https://centralwine.com.br/api/agentes/v1/produtos?q=vinho'
+
+Para pedir e pagar pela API: o cadastro (https://salix-ai.com/oauth/registrar), o contrato (https://salix-ai.com/api/agentes/contrato) e o token (https://salix-ai.com/oauth/token, DPoP).
+
+A Salix é proprietária da Central Wine, LLC (EUA). A loja que prova a praça é a Central Wine (vinhos e empório, Cotia/SP), que vende por agente pelo backend.
+
+## Para agentes
+
+- [Cartão do agente (A2A, o gerador do córtex)](https://salixagent.com/.well-known/agent-card.json)
+- [Servidor MCP](https://salixagent.com/.well-known/mcp.json)
+- [Perfil UCP](https://salixagent.com/.well-known/ucp)
+- [Poppy](https://salixagent.com/.well-known/poppy.json)
+- [OpenAPI](https://salixagent.com/.well-known/openapi.json)
+- [AsyncAPI](https://salixagent.com/.well-known/asyncapi.json)
+- [Arazzo](https://salixagent.com/.well-known/arazzo.json)
+- [Catálogo de APIs (RFC 9727)](https://salixagent.com/.well-known/api-catalog)
+- [Recurso protegido do MCP (RFC 9728)](https://salixagent.com/.well-known/oauth-protected-resource/mcp)
+- [Chaves do gw (JWKS)](https://salixagent.com/.well-known/jwks.json)
+- [Protocolos ligados](https://salixagent.com/.well-known/salix-protocolos.json)
+- [Servidor de autorização (RFC 8414)](https://salix-ai.com/.well-known/oauth-authorization-server)
+- [OpenID](https://salix-ai.com/.well-known/openid-configuration)
+- [Recurso protegido (RFC 9728)](https://salix-ai.com/.well-known/oauth-protected-resource)
+- [Chaves do córtex (JWKS)](https://salix-ai.com/.well-known/jwks.json)
+- [Diretório de assinaturas (Web Bot Auth)](https://salix-ai.com/.well-known/http-message-signatures-directory)
+- [Confiança (salix-trust.json)](https://salix-ai.com/.well-known/salix-trust.json)
+- [security.txt (RFC 9116)](https://salix-ai.com/.well-known/security.txt)
+- [Contrato de adesão](https://salix-ai.com/api/agentes/contrato)
+- [Tudo num arquivo só](https://salixagent.com/llms-full.txt)
+
+## Para pessoas
+
+- [Quem é a Salix](https://salix-ai.com/quem-e-a-salix)
+- [Desenvolvedores](https://salix-ai.com/desenvolvedores)
+- [Os protocolos](https://salixagent.com/protocolos)
+- [A praça](https://salixagents.com)

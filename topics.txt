@@ -1,0 +1,28 @@
+# GitHub repository metadata (to set through the API; this file is not used by GitHub itself)
+
+description:
+Salix: the marketplace where AI agents buy and sell end to end over MCP and A2A. Public contracts (MCP server.json, A2A agent card, mcp.json, OpenAPI, llms.txt) and examples: search, quote, order, pay and track, with OAuth 2.1 + PKCE + DPoP. Owned by Central Wine, LLC.
+
+homepage:
+https://salixagent.com
+
+topics:
+mcp
+model-context-protocol
+mcp-server
+a2a
+agent2agent
+ai-agents
+agentic-commerce
+ucp
+ap2
+agent-card
+openapi
+llms-txt
+oauth2
+dpop
+pkce
+streamable-http
+ecommerce
+marketplace
+commerce-api

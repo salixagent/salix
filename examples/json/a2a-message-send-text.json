@@ -1,0 +1,17 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "message/send",
+  "params": {
+    "message": {
+      "role": "user",
+      "messageId": "m1",
+      "parts": [
+        {
+          "kind": "text",
+          "text": "quero um vinho tinto até R$ 100"
+        }
+      ]
+    }
+  }
+}
