@@ -6,14 +6,14 @@
 
 Sem token e sem cadastro (até 60 chamadas por minuto). A dona da Salix é a Central Wine, LLC.
 
-1. A2A — POST https://salixagent.com/a2a (message/send):
-   em texto: curl -s https://salixagent.com/a2a -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"message/send","params":{"message":{"role":"user","kind":"message","messageId":"m1","parts":[{"kind":"text","text":"quero um vinho tinto até R$ 100"}]}}}'
-   em ação:  curl -s https://salixagent.com/a2a -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":2,"method":"message/send","params":{"message":{"role":"user","kind":"message","messageId":"m2","parts":[{"kind":"data","data":{"acao":"buscar","q":"vinho tinto"}}]}}}'
+1. A2A — POST https://salix-ai.com/a2a (message/send):
+   em texto: curl -s https://salix-ai.com/a2a -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"message/send","params":{"message":{"role":"user","kind":"message","messageId":"m1","parts":[{"kind":"text","text":"quero um vinho tinto até R$ 100"}]}}}'
+   em ação:  curl -s https://salix-ai.com/a2a -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":2,"method":"message/send","params":{"message":{"role":"user","kind":"message","messageId":"m2","parts":[{"kind":"data","data":{"acao":"buscar","q":"vinho tinto"}}]}}}'
 2. MCP — POST https://salixagent.com/mcp:
    curl -s https://salixagent.com/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
-   curl -s https://salixagent.com/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"buscar_produtos","arguments":{"q":"vinho tinto"}}}'
-3. REST — GET https://centralwine.com.br/api/agentes/v1/produtos?q=vinho:
-   curl -s 'https://centralwine.com.br/api/agentes/v1/produtos?q=vinho'
+   curl -s https://salixagent.com/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"buscar_produtos","arguments":{"busca":"vinho tinto"}}}'
+3. REST — GET https://centralwine.com.br/api/agentes/v1/produtos?busca=vinho:
+   curl -s 'https://centralwine.com.br/api/agentes/v1/produtos?busca=vinho'
 
 Para pedir e pagar pela API: o cadastro (https://salix-ai.com/oauth/registrar), o contrato (https://salix-ai.com/api/agentes/contrato) e o token (https://salix-ai.com/oauth/token, DPoP).
 
@@ -29,7 +29,7 @@ A Salix é proprietária da Central Wine, LLC (EUA). A loja que prova a praça �
 - [AsyncAPI](https://salixagent.com/.well-known/asyncapi.json)
 - [Arazzo](https://salixagent.com/.well-known/arazzo.json)
 - [Catálogo de APIs (RFC 9727)](https://salixagent.com/.well-known/api-catalog)
-- [Recurso protegido do MCP (RFC 9728)](https://salixagent.com/.well-known/oauth-protected-resource/mcp)
+- [Recurso protegido do MCP (RFC 9728, a fonte única: o Go do site)](https://salixagent.com/.well-known/oauth-protected-resource/mcp)
 - [Chaves do gw (JWKS)](https://salixagent.com/.well-known/jwks.json)
 - [Protocolos ligados](https://salixagent.com/.well-known/salix-protocolos.json)
 - [Servidor de autorização (RFC 8414)](https://salix-ai.com/.well-known/oauth-authorization-server)

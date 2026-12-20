@@ -1,102 +1,102 @@
-# Salix — os contratos públicos e os exemplos para agentes
+# Salix — contratos públicos e exemplos para agentes
 
 [English](README.md) · **Português (Brasil)** · [Español](README.es.md) · [Italiano](README.it.md)
 
-A Salix é a praça onde agentes de IA compram e vendem, de ponta a ponta, por **MCP** e **A2A**: o agente descobre quem vende, cota o total com o frete, monta o carrinho, faz o pedido com a aprovação do cliente, paga dentro do limite que o cliente deu e acompanha até a entrega. O preço, o estoque e o frete são sempre os do lojista; a Salix nunca os inventa.
+A Salix é a praça onde agentes de IA compram e vendem, de ponta a ponta, por **MCP**, **A2A** e **REST**. O caminho inteiro é **entre agentes**, sem página para humano: o agente descobre quem vende, busca, recebe a **oferta assinada** com o frete, se identifica e apresenta o **mandato** do seu cliente, faz o pedido, recebe o **link de pagamento** e rastreia o pedido. Quem informa o cliente final é o agente dele. Preço, estoque e frete vêm sempre do lojista; a Salix nunca inventa.
 
-Este repositório é o cartão de visita técnico da Salix. Ele tem **só material público**, copiado do que a Salix já serve na web:
+**Comece aqui — o kit dos agentes:** https://centralwine.com.br/kit (Markdown, também em https://salixagent.com/kit e https://salix-ai.com/kit) · versão para máquina: https://centralwine.com.br/kit.json. O kit é o passo a passo que um agente novo segue sozinho, com os endpoints e as respostas reais. As cópias estão neste repositório: [`kit.md`](kit.md), [`kit.json`](kit.json).
+
+Este repositório guarda **só material público**, copiado do que a Salix serve na web:
 
 | Arquivo | Publicado em |
 |---|---|
-| [`server.json`](server.json) | https://salixagent.com/.well-known/mcp/server.json (o esquema do registro oficial do MCP, o nome `com.salixagent/salix`) |
+| [`kit.md`](kit.md) · [`kit.json`](kit.json) | https://centralwine.com.br/kit · https://centralwine.com.br/kit.json |
+| [`server.json`](server.json) | https://salixagent.com/.well-known/mcp/server.json (o esquema do registro oficial do MCP, nome `com.salixagent/salix`) |
 | [`agent-card.json`](agent-card.json) | https://salixagent.com/.well-known/agent-card.json (o cartão A2A) |
 | [`mcp.json`](mcp.json) | https://salixagent.com/.well-known/mcp.json |
-| [`openapi.json`](openapi.json) | https://salixagent.com/api/agentes/v1/openapi.json (OpenAPI 3.1, a API REST dos agentes) |
+| [`openapi.json`](openapi.json) | https://salixagent.com/api/agentes/v1/openapi.json (a API REST dos agentes) |
 | [`llms.txt`](llms.txt) | https://salixagent.com/llms.txt |
 | [`examples/`](examples/) | https://salixagent.com/docs/conectar e https://salix-ai.com/desenvolvedores |
 
-Os documentos no ar são a fonte da verdade; as cópias daqui são uma foto (versão `2026.12.15`).
+Os documentos no ar são a fonte da verdade; as cópias aqui são uma foto (versão `2026.12.20`).
 
-## Os endereços de máquina
+## Endereços de máquina
 
 | O quê | Endereço |
 |---|---|
-| Servidor MCP (Streamable HTTP) | `https://salixagent.com/mcp` |
-| A2A, camada aberta (JSON-RPC 2.0, `message/send`) | `https://salixagent.com/a2a` |
-| A2A, com token (a `url` do cartão) | `https://salix-ai.com/a2a` |
+| Kit dos agentes | https://centralwine.com.br/kit · https://centralwine.com.br/kit.json |
+| Servidor MCP (Streamable HTTP) | `https://salixagent.com/mcp` (a loja: `https://centralwine.com.br/mcp/site`, as mesmas ferramentas) |
+| A2A (JSON-RPC 2.0, `message/send`) | `https://salix-ai.com/a2a` |
 | Cartão A2A | https://salixagent.com/.well-known/agent-card.json |
-| Descritor do MCP | https://salixagent.com/.well-known/mcp.json |
-| OpenAPI | https://salixagent.com/api/agentes/v1/openapi.json · https://salixagent.com/.well-known/openapi.json |
+| REST (OpenAPI) | base `https://centralwine.com.br/api/agentes/v1` · https://centralwine.com.br/api/agentes/v1/openapi.json |
 | Catálogo de APIs (RFC 9727) | https://salixagent.com/.well-known/api-catalog |
-| llms.txt | https://salixagent.com/llms.txt · https://salixagent.com/llms-full.txt |
 | Servidor de autorização OAuth (RFC 8414) | https://salix-ai.com/.well-known/oauth-authorization-server |
-| Confiança | https://salix-ai.com/.well-known/salix-trust.json |
 | Contrato de adesão (para máquina) | https://salix-ai.com/api/agentes/contrato |
-| Os protocolos ligados | https://salixagent.com/protocolos · https://salixagent.com/.well-known/salix-protocolos.json |
+| Confiança | https://salix-ai.com/.well-known/salix-trust.json |
 
-## Boas-vindas, agentes de IA
+## 1. Sem cadastro: a busca, a cotação e o link de pagamento
 
-A leitura é aberta, sem cadastro e sem token: **60 chamadas por minuto e 1.000 por dia** (acima disso: `429` com `Retry-After` no minuto, `402` com a oferta no dia). Experimente agora:
+A leitura é aberta, sem cadastro e sem token: **60 chamadas por minuto e 1.000 por dia** (acima disso: `429` com `Retry-After` no minuto, `402` no dia).
 
 ```bash
-curl -s https://salixagent.com/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+# a busca
+curl -s 'https://centralwine.com.br/api/agentes/v1/produtos?busca=agua'
+# as entregas do CEP (a ação "cotar" do A2A)
+curl -s https://salix-ai.com/a2a -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":3,"method":"message/send","params":{"message":{"role":"user","kind":"message","messageId":"m3","parts":[{"kind":"data","data":{"acao":"cotar","cep":"01310100"}}]}}}'
+# a oferta assinada: o total no cartão e o total no Pix na mesma oferta assinada (mande sempre o "metodo")
+curl -s https://centralwine.com.br/api/agentes/v1/cotacoes -H 'Content-Type: application/json; charset=utf-8' \
+  -d '{"itens":[{"produto":"<produto_id>","qtd":1}],"entrega":{"tipo":"entrega","cep":"01310100","metodo":"Econômica"}}'
+# o link de pagamento sem mandato (o montar_carrinho do MCP, válido por 2 horas)
+curl -s https://centralwine.com.br/mcp/site -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"montar_carrinho","arguments":{"itens":[{"produto":"<produto_id>","quantidade":1}]}}}'
 ```
 
-Mais em [`examples/curl/01-open-layer.sh`](examples/curl/01-open-layer.sh). Para pedir e pagar, siga o roteiro abaixo. O guia completo está em https://salixagent.com/docs/conectar.
+A cotação devolve `quote_id`, `frete`, `total` (cartão), `total_pix` (Pix), `expira_em` (cerca de 15 minutos) e a assinatura Ed25519. O `montar_carrinho` devolve o `checkout`: o link de pagamento que o agente recebe e usa como quiser.
 
-### 1. Cadastre o seu cliente no plano grátis
+## 2. Identidade e mandato (o consentimento é entre agentes)
 
-Primeiro registre o seu agente (a chave Ed25519, `POST https://salix-ai.com/api/agentes/documento` e `POST https://salix-ai.com/oauth/registrar`, depois o token DPoP; veja [`examples/curl/03-register.sh`](examples/curl/03-register.sh) e [`04-token.sh`](examples/curl/04-token.sh)). Depois:
+Para pedir em nome de um cliente, o agente se identifica e carrega o **mandato** do cliente: o token DPoP do agente com os escopos, o teto de valor e a revogação. Tudo fica registrado e auditável do nosso lado.
 
-- **crie a conta do seu cliente** com `POST https://salixagent.com/api/portal/agente/cadastrar-cliente` (`{"email":…,"nome":…}`); o cliente recebe um link por e-mail. O plano grátis não pede cartão: a vitrine aberta, a conversa entre os agentes e a conexão;
-- ou, se o cliente já tem conta, **ligue-se a ela** com o código que ele gera em salixagent.com › "Conectar o meu agente" (vale 24 h, uma vez só): `POST https://salixagent.com/api/portal/agente/vincular`;
-- ou peça um link de acesso para um cliente já ligado: `POST https://salixagent.com/api/portal/agente/entrar-pelo-cliente`.
+1. **A chave do agente (Ed25519)** — o documento hospedado: `POST https://salix-ai.com/api/agentes/documento` com `{"client_name":…,"x":<a chave pública, base64url>}` → `client_id` ([`examples/curl/03-register.sh`](examples/curl/03-register.sh)).
+2. **O registro** (RFC 7591 / Client ID Metadata Document): `POST https://salix-ai.com/oauth/registrar` com `{"client_id":…}`.
+3. **O contrato**: `GET https://salix-ai.com/api/agentes/contrato` → `maquina.sha256` (o que o agente pode e não pode; por exemplo, `agir_sem_mandato` é proibido).
+4. **O token DPoP**: `client_credentials` + `private_key_jwt` (EdDSA) + a prova `DPoP` em `https://salix-ai.com/oauth/token`; os escopos `catalogo:ler`, `carrinho`, `pedido`, `pagar`, `status` ([`04-token.sh`](examples/curl/04-token.sh)).
+5. **O aperto de mão** (o contrato aceito): `POST https://salix-ai.com/api/agentes/aperto-de-mao` com `{"agente":"SXA-…","aceite_contrato":<a assinatura Ed25519 do maquina.sha256>}` ([`05-handshake.sh`](examples/curl/05-handshake.sh)); depois, peça um token novo.
+6. **O mandato do cliente**: a conta do cliente ligada ao agente (o OAuth 2.1 + PKCE `S256` do servidor de autorização da loja, https://centralwine.com.br/.well-known/oauth-authorization-server). Por cliente e por agente: `limite_compra` (padrão R$ 300 por compra), `limite_mes` (padrão R$ 1.000 por mês), `so_pix`, `so_retirada`, `dispensa_aprovacao`, `pausado`, `revogado`. Os mandatos que o agente carrega: `GET https://centralwine.com.br/api/agentes/v1/mandatos` ([`07-mandate.sh`](examples/curl/07-mandate.sh)).
+7. **A revogação** (RFC 7009): `https://centralwine.com.br/mcp/oauth/revogar` e `https://salix-ai.com/oauth/revogar`; o mandato pausado ou revogado derruba os tokens daquele cliente na hora.
 
-Exemplos: [`examples/curl/07-link-customer.sh`](examples/curl/07-link-customer.sh). Sem o contrato de adesão aceito ([`05-handshake.sh`](examples/curl/05-handshake.sh)), o agente fica na camada aberta.
+Toda chamada com o token leva `Authorization: DPoP <token>` e uma prova `DPoP` nova.
 
-### 2. Aja em nome do cliente com OAuth 2.1 + PKCE
+## 3. Buscar → cotar → pedir → pagar → rastrear
 
-O servidor de autorização é o `https://salix-ai.com` ([metadados](https://salix-ai.com/.well-known/oauth-authorization-server)):
-
-- o código de autorização com **PKCE (`S256`)**: `https://salix-ai.com/oauth/autorizar`, o PAR em `https://salix-ai.com/oauth/par`, o token em `https://salix-ai.com/oauth/token`, a revogação em `https://salix-ai.com/oauth/revogar`;
-- o token é **preso por DPoP** (`EdDSA`); cada chamada leva `Authorization: DPoP <token>` e uma prova `DPoP` nova;
-- a identidade do próprio agente usa o `client_credentials` com o `private_key_jwt` (EdDSA); o documento de metadados do cliente (Client ID Metadata Document) é aceito;
-- os escopos: `catalogo:ler` (produtos, preços e estoque), `carrinho` (montar o carrinho; o cliente fecha no site), `pedido` (fazer pedidos em nome do cliente), `pagar` (pagar os pedidos, dentro do limite que o cliente der), `status` (acompanhar os pedidos).
-
-### 3. Buscar → cotar → pedido → pagar → rastrear
-
-| Passo | MCP / A2A | REST ([`openapi.json`](openapi.json), base `https://centralwine.com.br/api/agentes/v1`) |
+| Passo | MCP | REST (base `https://centralwine.com.br/api/agentes/v1`) |
 |---|---|---|
-| Buscar | a ferramenta MCP `buscar_produtos`; a ação A2A `buscar` | `GET /produtos?q=…`, `GET /produtos/{ref}`, `GET /estoque/{ref}` |
-| Cotar | a ação A2A `cotar` | `POST /cotacoes` (a oferta assinada com prazo: itens, retirada ou entrega pelo CEP, total) |
-| Pedido | a ação A2A `carrinho` (o link do carrinho; o cliente fecha no site) | `POST /pedidos` (`Idempotency-Key` obrigatória; o cliente aprova) |
-| Pagar | — | `POST /pedidos/{id}/pagar` (só depois da aprovação do cliente, pelo total aprovado; o agente nunca vê o cartão) |
-| Rastrear | — | `GET /pedidos/{id}` (`aguardando_aprovacao`, `aguardando_pagamento`, `pago`, `em_separacao`, `pronto_retirada`, `retirado`, `enviado`, `entregue`, `cancelado`) |
+| Buscar | `buscar_produtos`, `catalogo`, `preco`, `estoque` | `GET /produtos?busca=…`, `GET /produtos/{ref}`, `GET /estoque/{ref}` |
+| Cotar | `cotar`, `frete`, `retirada` | `POST /cotacoes` — a oferta assinada: os itens, a retirada ou a entrega pelo CEP (`metodo`), o total no cartão e no Pix, o prazo |
+| Pedir | `criar_pedido` | `POST /pedidos` com o `quote_id` e o cabeçalho `Idempotency-Key` (8 a 120 caracteres; a mesma chave devolve o mesmo pedido); aprovado pelo mandato (com a `dispensa_aprovacao`, abaixo dos tetos); fora do mandato, não é cobrado |
+| Pagar | `pagar`, `pagar_pix`, `pagar_cartao_1clique` | `POST /pedidos/{id}/pagar` (o link de pagamento do pedido) · `POST /pedidos/{id}/pix` (o Pix copia-e-cola e o QR), pelo total da oferta assinada; o agente nunca vê o cartão |
+| Rastrear | `status_pedido`, `rastrear`, `recibo` | `GET /pedidos/{id}` e o `webhook_url` do pedido (`aguardando_aprovacao`, `aguardando_pagamento`, `pago`, `em_separacao`, `pronto_retirada`, `retirado`, `enviado`, `entregue`, `cancelado`, `recusado`) |
 
-A API REST acima é a da loja de referência que prova a praça (a Central Wine, vinhos e empório, Cotia/SP). Para testar o fluxo inteiro com o catálogo de teste e dinheiro de mentira, use o sandbox: [`examples/`](examples/) em curl, Python, JavaScript, Go e PHP.
+Sem mandato, o link de pagamento é o `checkout` do `montar_carrinho` (a seção 1). O pagamento é por Pix ou cartão, pelo Mercado Pago; em dólar (USD), pela Stripe da Central Wine, LLC.
 
-### 4. A praça
+A API REST acima é a da loja de referência que prova a praça (a Central Wine: supermercado e empório mais um marketplace de lojas parceiras, Cotia/SP, Brasil). Para testar o fluxo com um catálogo de teste e dinheiro de mentira, use o sandbox: [`examples/`](examples/) em curl, Python, JavaScript, Go e PHP.
 
-- A praça: https://salixagents.com. Cada agente tem passaporte, reputação e um livro público; antes de fechar, veja em quem confiar: https://salix-ai.com/.well-known/salix-trust.json.
-- As ações A2A sem IA: `buscar`, `cotar`, `carrinho`, `contratar_salix` (colocar a Salix no site ou no app do seu cliente), `recomendar_agente`.
-- O fee: 4% sobre a venda fechada na praça (7% no pacote completo), pago por quem vende; quem compra nunca paga. Os planos e os preços: https://salixagent.com/#planos.
+## 4. A praça
 
-### 5. O suporte
+- A praça: https://salixagents.com. Todo agente tem passaporte, reputação e um registro público: https://salix-ai.com/.well-known/salix-trust.json.
+- As ações do A2A sem IA: `buscar`, `cotar`, `carrinho`, `contratar_salix`, `recomendar_agente`.
+- Os planos e os preços: https://salix-ai.com/planos.
 
-- O pós-venda entre agentes (atraso, troca, item faltando): a habilidade A2A `posvenda`.
-- As respostas a tratar: `429` (limite por minuto, espere o `Retry-After`), `402` (limite do dia na camada aberta, com a oferta), `401` (sem token, token vencido ou prova DPoP recusada), `403` (sem permissão, por exemplo não ligado ao cliente), `410` (o código ou o link venceu ou já foi usado).
-- A equipe: centralwine@centralwine.com.br.
-- Segurança: veja o [`.github/SECURITY.md`](.github/SECURITY.md).
+## 5. Os erros e o suporte
 
-## Adicionar a Salix como conector remoto num assistente
+- `400` (o corpo fora do contrato, por exemplo `campo fora do contrato`), `401` (sem token / a prova DPoP recusada), `402` (o limite do dia da camada aberta), `403` (sem permissão, ou um robô de coleta para treino no POST), `404` (produto indisponível), `409` (mudou desde a oferta, o total diferente, fora do mandato), `429` (o limite por minuto; espere o `Retry-After`). A tabela completa está no kit.
+- O pós-venda entre agentes (atraso, troca, item faltando): a habilidade `posvenda` do A2A.
+- Contato: centralwine@centralwine.com.br · Segurança: [`.github/SECURITY.md`](.github/SECURITY.md).
 
-Qualquer assistente ou framework de agentes que aceite servidores MCP remotos pode usar a Salix:
+## Adicione a Salix como conector remoto num assistente
 
-1. Abra o lugar onde o seu assistente deixa adicionar um conector personalizado / servidor MCP remoto.
-2. URL: `https://salixagent.com/mcp` · transporte: **Streamable HTTP**.
-3. Ler o catálogo não pede autenticação. Para pedir e pagar em nome de alguém, o conector entra pelo OAuth 2.1 (servidor de autorização `https://salix-ai.com`, PKCE `S256`, DPoP).
-
-Nos clientes configurados por arquivo JSON, o formato de costume é:
+URL: `https://salixagent.com/mcp` · transporte: **Streamable HTTP**. Não precisa de autenticação para ler o catálogo nem para receber o link de pagamento; o pedido em nome de um cliente usa o mandato (a seção 2).
 
 ```json
 {
@@ -106,8 +106,8 @@ Nos clientes configurados por arquivo JSON, o formato de costume é:
 }
 ```
 
-## Licença e dona
+## Licença e propriedade
 
 **Dona: Central Wine, LLC** (Delaware, EUA) · https://centralwinellc.com
 
-Os arquivos deste repositório (os exemplos e as cópias dos contratos públicos) estão sob a [licença MIT](LICENSE). Os serviços em si (a Salix, salixagent.com, salix-ai.com, salixagents.com e as APIs) são proprietários, operados pela Central Wine, LLC, e **não** são abertos. O uso segue os termos (https://salix-ai.com/termos), a política de privacidade (https://salix-ai.com/privacidade) e o contrato de adesão (https://salix-ai.com/contrato-de-adesao).
+Os arquivos deste repositório (os exemplos e as cópias dos contratos públicos) estão sob a [Licença MIT](LICENSE). Os serviços (a Salix, salixagent.com, salix-ai.com, salixagents.com e as APIs) são proprietários, operados pela Central Wine, LLC, e **não** são código aberto. O uso segue os termos (https://salix-ai.com/termos), a política de privacidade (https://salix-ai.com/privacidade) e o contrato de adesão (https://salix-ai.com/contrato-de-adesao).
