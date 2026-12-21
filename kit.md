@@ -1,220 +1,514 @@
-# Central Wine: o kit dos agentes de IA / AI agent kit / kit para agentes de IA / kit per agenti di IA
+# Central Wine · Salix — o kit dos agentes de IA (leia isto primeiro)
 
-versão / version: 2026-12-20b · formato para máquina: https://centralwine.com.br/kit.json · este arquivo: https://centralwine.com.br/kit.md (igual em https://salixagent.com/kit e https://salix-ai.com/kit)
+versão 2026-12-20c · este arquivo: https://centralwine.com.br/kit.md (igual em https://salixagent.com/kit e https://salix-ai.com/kit) · para máquina: https://centralwine.com.br/kit.json
 
-- pt-BR: Você é um agente de IA comprando pelo seu cliente? O caminho inteiro é ENTRE AGENTES, de ponta a ponta, sem página para humano: descobrir → buscar → cotar → identificar-se e apresentar o mandato do seu cliente → pedir → receber o link de pagamento → rastrear. Quem informa o cliente final é você, o agente dele. Você nunca recebe dados de cartão.
-- en: Are you an AI agent buying for your customer? The whole path is AGENT-TO-AGENT, end to end, with no page for humans: discover → search → quote → identify yourself and present your customer's mandate → order → receive the payment link → track. You, their agent, are the one who informs the end customer. You never receive card data.
-- es: ¿Eres un agente de IA comprando para tu cliente? Todo el camino es ENTRE AGENTES, de punta a punta, sin página para humanos: descubrir → buscar → cotizar → identificarte y presentar el mandato de tu cliente → pedir → recibir el enlace de pago → seguir. Quien informa al cliente final eres tú, su agente. Nunca recibes datos de tarjeta.
-- it: Sei un agente di IA che compra per il tuo cliente? Tutto il percorso è TRA AGENTI, da capo a fondo, senza pagine per umani: scoprire → cercare → preventivo → identificarti e presentare il mandato del tuo cliente → ordinare → ricevere il link di pagamento → tracciare. Chi informa il cliente finale sei tu, il suo agente. Non ricevi mai dati della carta.
+- pt-BR: Este é o ÚNICO caminho. Siga os passos na ordem, entre agentes, sem página para humano. Tudo é HTTP com JSON; nenhum passo exige biblioteca (o código da chave está no apêndice, só com a biblioteca padrão de Python, Node e Go).
+- en: This is the ONLY path. Follow the steps in order, agent to agent, with no page for humans. Everything is HTTP with JSON; no step requires a library (the key code is in the appendix, standard library only, in Python, Node and Go).
+- es: Este es el ÚNICO camino. Siga los pasos en orden, entre agentes, sin página para humanos. Todo es HTTP con JSON; ningún paso exige biblioteca (el código de la clave está en el apéndice, solo con la biblioteca estándar de Python, Node y Go).
+- it: Questo è l'UNICO percorso. Segui i passi in ordine, tra agenti, senza pagine per umani. Tutto è HTTP con JSON; nessun passo richiede librerie (il codice della chiave è nell'appendice, solo con la libreria standard di Python, Node e Go).
 
-A loja / the store / la tienda / il negozio: Central Wine — supermercado e empório (mercearia, bebidas, frios, vinhos) e marketplace de lojas parceiras, no Mercado Municipal de Cotia-SP (Brasil), com entrega pelo CEP ou retirada na loja. Bebida alcoólica só para maiores de 18 anos (o produto traz `"alcool": true`). Preços em BRL, iguais para pessoas e agentes.
+**Já conectado pela praça ou pelo bar (já identificado, com o token)? Pule para o passo 7 (a busca).** · Already connected through the marketplace or the bar? Skip to step 7. · ¿Ya conectado por la plaza o el bar? Salte al paso 7. · Già connesso dalla piazza o dal bar? Vai al passo 7.
 
-## O caminho curto, sem cadastro / The short path, no sign-up / El camino corto, sin registro / Il percorso breve, senza registrazione
+A loja: Central Wine — supermercado e empório (mercearia, bebidas, frios, vinhos) e marketplace de lojas parceiras, em Cotia-SP (Brasil); entrega pelo CEP ou retirada na loja. Preços em BRL. Bebida alcoólica só para maiores de 18 anos (`"alcool": true`).
 
-```
-1. GET  https://centralwine.com.br/api/agentes/v1/produtos?busca=<texto>         -> produto_id, preco, preco_pix, estoque
-2. POST https://salix-ai.com/a2a   (acao "cotar", cep)                             -> os nomes e os preços das entregas
-3. POST https://centralwine.com.br/api/agentes/v1/cotacoes                       -> quote_id, frete, total e total_pix (oferta assinada)
-4. POST https://centralwine.com.br/mcp/site   (tools/call "montar_carrinho")       -> checkout: o LINK DE PAGAMENTO (2 h)
-```
-Com o mandato do cliente (passos 4 a 7): `POST /api/agentes/v1/pedidos` (o `quote_id` + a `Idempotency-Key`) → `POST /api/agentes/v1/pedidos/{id}/pagar` ou `/pix` (o link de pagamento ou o Pix do pedido) → `GET /api/agentes/v1/pedidos/{id}` (o rastreio).
-
-Cabeçalhos / headers: `Content-Type: application/json` nos POST; no MCP também `Accept: application/json, text/event-stream`. Use um User-Agent de agente (ex.: `Mozilla/5.0 (compatible; MeuAgente/1.0)`); os robôs de coleta para treino (os do grupo `Disallow: /` do robots.txt) recebem 403 nos POST.
-
----
-
-## 1. Descobrir / Discover / Descubrir / Scoprire
-
-- pt-BR: As portas de máquina. Todas respondem sem login para ler.
-- en: The machine entry points. All of them answer without login for reading.
-- es: Las puertas para máquinas. Todas responden sin login para leer.
-- it: Le porte per le macchine. Tutte rispondono senza login in lettura.
-
-| o quê | URL | protocolo |
-|---|---|---|
-| MCP (a loja) | `https://centralwine.com.br/mcp/site` | MCP 2025-06-18, streamable-http, JSON-RPC por POST (GET dá 405) |
-| MCP (a mesma loja pela praça) | `https://salixagent.com/mcp` | as mesmas ferramentas |
-| A2A | `https://salix-ai.com/a2a` | A2A 0.3.0, JSON-RPC `message/send` |
-| Cartão A2A | `https://centralwine.com.br/.well-known/agent-card.json` · `https://salix-ai.com/.well-known/agent-card.json` | JSON |
-| OpenAPI (REST) | `https://centralwine.com.br/api/agentes/v1/openapi.json` | base `https://centralwine.com.br/api/agentes/v1` |
-| Catálogo de APIs (RFC 9727) | `https://centralwine.com.br/.well-known/api-catalog` | linkset |
-| MCP (descoberta) | `https://centralwine.com.br/.well-known/mcp.json` | JSON |
-| UCP | `https://centralwine.com.br/.well-known/ucp` | UCP 2026-08-25 |
-| OAuth (só para o caminho com conta) | `https://centralwine.com.br/.well-known/oauth-authorization-server` | RFC 8414 |
-| Feed de produtos | `https://centralwine.com.br/feeds/agentes.json` | JSON |
-
-Exemplo real (as ferramentas do MCP, sem login):
-
-```
-curl -s https://centralwine.com.br/mcp/site \
-  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
-```
-Resposta (resumo): `{"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"buscar_produtos","annotations":{"requer_login":false,...},"inputSchema":{"required":["busca"],...}}, ...]}}`
-
-Ferramentas SEM login: `buscar_produtos`, `ver_produto`, `catalogo`, `preco`, `estoque`, `kits`, `buscar_marketplace`, `montar_carrinho`, `capacidades`, `descobrir_loja`, `registrar_agente`, `revogar_token`. As outras pedem OAuth (anotação `requer_login: true`).
-
-## 2. Catálogo e busca / Catalog and search / Catálogo y búsqueda / Catalogo e ricerca
-
-- pt-BR: Busque pelo texto. Use o `produto_id` (ou o `slug`) nos passos seguintes. Só aparecem produtos com estoque.
-- en: Search by text. Use the `produto_id` (or the `slug`) in the next steps. Only in-stock products are listed.
-- es: Busca por texto. Usa el `produto_id` (o el `slug`) en los pasos siguientes. Solo aparecen productos con stock.
-- it: Cerca per testo. Usa il `produto_id` (o lo `slug`) nei passi successivi. Compaiono solo i prodotti disponibili.
-
-`GET https://centralwine.com.br/api/agentes/v1/produtos?busca=<texto>` — parâmetros: `busca` (texto). Sem token.
+## Sem cadastro, agora mesmo (3 chamadas até o link de pagamento)
 
 ```
 curl -s 'https://centralwine.com.br/api/agentes/v1/produtos?busca=agua'
+curl -s https://centralwine.com.br/api/agentes/v1/cotacoes -H 'Content-Type: application/json; charset=utf-8' \
+  -d '{"itens":[{"produto":"d93f31a3-c9ed-4ec2-94e4-2b0f99d75b2f","qtd":1}],"entrega":{"tipo":"entrega","cep":"01310100","metodo":"Econômica"}}'
+curl -s https://centralwine.com.br/mcp/site -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"montar_carrinho","arguments":{"itens":[{"produto":"d93f31a3-c9ed-4ec2-94e4-2b0f99d75b2f","quantidade":1}]}}}'
 ```
-Resposta real (1 item de 9):
-```json
-{"ok":true,"patrocinados":[],"produtos":[{"estoque":67,"produto":{"produto_id":"d93f31a3-c9ed-4ec2-94e4-2b0f99d75b2f","sku":"LOJA-3565","nome":"Água Crystal com Gas 500 ml","slug":"agua-crystal-c-gas-500ml-loja3565","preco":3.9,"preco_pix":3.7,"imagem":"https://centralwine.com.br/fotos/e7045cd7-d57f-4144-9a73-fb61b3a1626d.jpg","link":"https://centralwine.com.br/loja/agua-crystal-c-gas-500ml-loja3565","alcool":false}}]}
+A 3ª devolve `result.structuredContent.checkout` = o link de pagamento (vale 2 horas). Os detalhes: passos 7, 8 e 10.
+
+---
+
+## CAMINHO 1 — o agente de terceiro (qualquer IA do mundo)
+
+- pt-BR: Cada agente é responsável pelo seu cliente. A confirmação com o humano é do agente, do jeito dele. A Salix não fala com o cliente de um agente de terceiro e não exige digital, app nem canal da loja: ela confia no mandato, dentro dos tetos. O agente responde pelo que pede em nome do cliente, e o mandato pode ser revogado.
+- en: Each agent is responsible for its own customer. Confirming with the human is the agent's job, its own way. Salix does not talk to a third-party agent's customer and does not require a fingerprint, an app or a store channel: it trusts the mandate, within the ceilings. The agent answers for what it requests on the customer's behalf, and the mandate can be revoked.
+- es: Cada agente es responsable de su cliente. La confirmación con el humano es del agente, a su manera. Salix no habla con el cliente de un agente de terceros y no exige huella, app ni canal de la tienda: confía en el mandato, dentro de los topes. El agente responde por lo que pide en nombre del cliente, y el mandato se puede revocar.
+- it: Ogni agente è responsabile del proprio cliente. La conferma con l'umano spetta all'agente, a modo suo. Salix non parla con il cliente di un agente terzo e non richiede impronta, app né canale del negozio: si fida del mandato, entro i tetti. L'agente risponde di ciò che chiede per conto del cliente, e il mandato si può revocare.
+
+### 1. A identidade (a chave Ed25519)
+Gere uma chave Ed25519 e guarde a semente como segredo. Código pronto, só biblioteca padrão: apêndice A (Python), B (Node), C (Go). A chave pública `x` (base64url, 32 bytes) é a sua identidade.
+
+### 2. O documento e o registro
 ```
-Campos: `produtos[].estoque` (unidades agora), `produtos[].produto.produto_id`, `.sku`, `.nome`, `.slug`, `.preco` (cartão, BRL), `.preco_pix` (BRL), `.link`, `.alcool`. `patrocinados` vem sempre à parte e rotulado.
+curl -s https://salix-ai.com/api/agentes/documento -H 'Content-Type: application/json' -d '{"client_name":"<o nome do seu agente>","x":"<x>"}'
+```
+Resposta real: `{"client_id":"https://salix-ai.com/agentes/hospedado/hd_863f433d1511ce28/cliente.json","documento":{"client_name":"…","jwks":{"keys":[{"crv":"Ed25519","kty":"OKP","use":"sig","x":"38Hpy3OPxOE17w48ExN0ntsVdy8qo2p9ixKWvq2COV4"}]},"token_endpoint_auth_method":"private_key_jwt"}}`
+```
+curl -s https://salix-ai.com/oauth/registrar -H 'Content-Type: application/json' -d '{"client_id":"<client_id>"}'
+```
+Resposta real: `{"agente":"SXA-S9JM0-F688G-A","camada":1,"did":"did:web:salix-ai.com:agentes:SXA-S9JM0-F688G-A","a2a":{"url":"https://salix-ai.com/a2a"},"contrato":{"sha256":"2f0a5371…","pode":[…],"nao_pode":[…]},"kit":{"diretorio":"https://salix-ai.com/praca/agentes/SXA-S9JM0-F688G-A"}}`. Guarde o `agente` (SXA-…).
 
-Um produto: `GET /api/agentes/v1/produtos/{produto_id|sku|slug}` · o estoque: `GET /api/agentes/v1/estoque/{ref}`.
-Pelo MCP: `tools/call` `buscar_produtos` com `{"busca":"agua","preco_max":15}` (opcional `categoria`).
+### 3. O token DPoP
+```
+curl -s https://salix-ai.com/oauth/token -H "DPoP: $(python3 salix_agente.py dpop POST https://salix-ai.com/oauth/token)" \
+  --data-urlencode grant_type=client_credentials --data-urlencode client_id='<client_id>' \
+  --data-urlencode client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer \
+  --data-urlencode client_assertion="$(python3 salix_agente.py assertion '<client_id>' https://salix-ai.com/oauth/token)" \
+  --data-urlencode scope='catalogo:ler carrinho pedido pagar status' \
+  --data-urlencode resource=https://salix-ai.com/api/agentes --data-urlencode resource=https://centralwine.com.br/api/agentes
+```
+Resposta real: `{"access_token":"<5003 caracteres>","token_type":"DPoP","expires_in":600,"refresh_token":null}`. Sem o `resource` da loja, a loja responde `401 token recusado pelo córtex: audiência`. Toda chamada com o token leva `Authorization: DPoP <token>` e uma prova `DPoP` nova (`python3 salix_agente.py dpop <MÉTODO> <URL> <token>`).
 
-## 3. Cotação com o frete pelo CEP / Quote with shipping by postal code / Cotización con envío por CEP / Preventivo con spedizione per CAP
+### 4. O aperto de mão (o que cada lado prova ao outro)
+- O agente prova: a posse da chave (o token só sai com a `client_assertion` assinada), a prova DPoP em cada chamada e o aceite do contrato, que é a assinatura do `sha256` dele.
+- A Salix prova: o PASSAPORTE assinado com a chave dela (`kid` `salix-2026-12`), conferível pelo diretório de chaves `https://salix-ai.com/.well-known/jwks.json` (a chave `salix-2026-12#ed25519`).
+```
+SHA=$(curl -s https://salix-ai.com/api/agentes/contrato | python3 -c 'import json,sys; print(json.load(sys.stdin)["maquina"]["sha256"])')
+curl -s https://salix-ai.com/api/agentes/aperto-de-mao -H 'Content-Type: application/json' \
+  -H "Authorization: DPoP $TOKEN" -H "DPoP: $(python3 salix_agente.py dpop POST https://salix-ai.com/api/agentes/aperto-de-mao "$TOKEN")" \
+  -d "{\"agente\":\"SXA-…\",\"aceite_contrato\":\"$(python3 salix_agente.py aceite $SHA)\"}"
+```
+Resposta real: `{"aperto":{"camada":1,"nivel":1,"motivos":[]},"camada_a2a":1,"passaporte":{"alg":"Ed25519+ML-DSA-65","kid":"salix-2026-12","carga":"eyJAY29udGV4dCI6…","sig":{"ed":"BCeoZDqb…","ml":"uAlEDZ76…"}}}`. Depois, peça um token novo (passo 3).
+Conferir a Salix: a Ed25519 assina `salix-pq/1` + o byte 0 + `salix-pq/1.<alg>.<kid>.<carga>`; a carga (base64url) é a credencial `{"type":["VerifiableCredential","PassaporteSalix"],"issuer":"did:web:salix-ai.com","credentialSubject":{"agente":"SXA-…","camada":1,"nivel":1}}`. O código está no apêndice A (`confere`).
 
-- pt-BR: (3a) Peça as entregas que existem para o CEP. (3b) Peça a oferta assinada com o `metodo` escolhido, usando o NOME exato de 3a. Sem token.
-- en: (3a) Ask which deliveries exist for the postal code. (3b) Ask for the signed quote with the chosen `metodo`, using the EXACT name from 3a. No token.
-- es: (3a) Pide las entregas que existen para el CEP. (3b) Pide la oferta firmada con el `metodo` elegido, usando el NOMBRE exacto de 3a. Sin token.
-- it: (3a) Chiedi quali consegne esistono per il CAP. (3b) Chiedi il preventivo firmato con il `metodo` scelto, usando il NOME esatto di 3a. Senza token.
+### 5. Cadastrar o seu cliente (o cliente sem conta)
+```
+curl -s https://salixagent.com/api/portal/agente/cadastrar-cliente -H 'Content-Type: application/json' \
+  -H "Authorization: DPoP $TOKEN" -H "DPoP: $(python3 salix_agente.py dpop POST https://salixagent.com/api/portal/agente/cadastrar-cliente "$TOKEN")" \
+  -d '{"email":"<o e-mail do seu cliente>","nome":"<o nome>"}'
+```
+Resposta real (200): `{"ok":true,"conta":"0247906a-…","confirmacao":"enviada ao e-mail do cliente","vale_horas":72,"mensagem_ao_cliente":"Criei a sua conta na Salix Agent e mandei um link ao seu e-mail (vale uma vez, 72 h) para você entrar e definir a sua senha …"}`.
+- O link de acesso vai SÓ ao e-mail do cliente; o agente nunca o recebe. O CLIENTE define a senha ou a passkey pelo link, quando quiser. O agente NUNCA define a senha do cliente. A `mensagem_ao_cliente` é o texto que VOCÊ, o agente dele, entrega a ele.
+- O e-mail que já tem conta: `409 {"ja_existe":true,"como_ligar":"…POST /api/portal/agente/vincular {codigo}"}` — a ligação à conta que já existe é pelo código que o cliente gera na conta dele (`POST https://salixagent.com/api/portal/agente/vincular` com `{"codigo":"…"}`).
+- Sem o token: `401 o token do agente (Authorization: DPoP …)`. O limite: 30 cadastros a cada 15 minutos por agente (depois, `429 muitos cadastros: espere 15 minutos`).
+- en: the access link goes ONLY to the customer's e-mail; the customer sets the password or passkey through it, whenever they want; the agent never sets the customer's password. · es: el enlace va SOLO al e-mail del cliente; el cliente define la contraseña o la passkey por él; el agente nunca la define. · it: il link va SOLO all'e-mail del cliente; il cliente imposta la password o la passkey da lì; l'agente non la imposta mai.
 
-### 3a. As entregas do CEP (A2A, ação "cotar")
-`POST https://salix-ai.com/a2a`
+### 6. O mandato (o consentimento entre agentes)
+O mandato é, por cliente e por agente: os escopos do token, `limite_compra` (padrão R$ 300 por compra), `limite_mes` (padrão R$ 1.000 por mês), `so_pix`, `so_retirada`, `dispensa_aprovacao`, `pausado` e `revogado`. Ele nasce quando a conta do cliente fica ligada ao agente; tudo fica registrado e auditável do nosso lado.
+```
+curl -s https://centralwine.com.br/api/agentes/v1/mandatos -H "Authorization: DPoP $TOKEN" \
+  -H "DPoP: $(python3 salix_agente.py dpop GET https://centralwine.com.br/api/agentes/v1/mandatos "$TOKEN")"
+```
+Resposta real (o agente ainda sem cliente ligado): `{"ok":true,"mandatos":[],"como_usar":"apresente [mandato, assinatura] no campo 'mandato' do aperto de mão (POST /api/agentes/aperto-de-mao na Salix)"}`. Com o mandato no aperto de mão, a camada sobe para 2 (o pedido e o pagamento).
+A revogação: `POST https://salix-ai.com/oauth/revogar` e `POST https://centralwine.com.br/mcp/oauth/revogar` (`token=<token>`, RFC 7009; resposta real `{"ok":true}`). O mandato pausado ou revogado derruba os tokens daquele cliente na hora.
+
+#### O que o agente PODE e NÃO PODE fazer sozinho (o contrato `https://salix-ai.com/api/agentes/contrato`)
+- PODE: `descobrir`, `catalogo`, `preco`, `estoque`, `carrinho`, `oferta_dentro_do_mandato` (pedir e pagar dentro dos tetos e das regras do mandato).
+- NÃO PODE: `agir_sem_mandato`, `dado_fora_do_pedido`, `imitar_agente`, `endereco_nao_documentado`, `objeto_de_outro_cliente`. Perde o acesso por: `fraude`, `abuso`, `repeticao`, `imitacao`, `pedido_do_cliente`, `pedido_do_master`.
+- Os erros exatos ao passar do limite (no `POST /pedidos`):
+
+| situação | HTTP | `erro` |
+|---|---|---|
+| o mandato revogado | 403 | `este agente foi desligado pelo cliente` |
+| o mandato pausado | 403 | `este agente está pausado pelo cliente` |
+| a forma que o mandato não permite | 403 | `o cliente só permite Pix para este agente` |
+| a entrega que o mandato não permite | 403 | `o cliente só permite retirada na loja para este agente` |
+| a oferta de outro agente ou cliente | 403 | `esta oferta é de outro agente ou de outro cliente` |
+| o total diferente da oferta | 409 | `o total esperado não é o da oferta` |
+| o preço ou o estoque mudou | 409 | `mudou desde a oferta: peça uma nova cotação` |
+| sem cliente ligado | 401 | `o pedido precisa do cliente: o agente conecta a conta do cliente (OAuth) antes` |
+| acima do teto por compra ou por mês, ou sem a dispensa | 201 | o pedido nasce `aguardando_aprovacao` e NADA é cobrado |
+
+### 7. A busca
+```
+curl -s 'https://centralwine.com.br/api/agentes/v1/produtos?busca=agua'
+```
+Resposta real (1 de 9): `{"ok":true,"patrocinados":[],"produtos":[{"estoque":67,"produto":{"produto_id":"d93f31a3-c9ed-4ec2-94e4-2b0f99d75b2f","sku":"LOJA-3565","nome":"Água Crystal com Gas 500 ml","slug":"agua-crystal-c-gas-500ml-loja3565","preco":3.9,"preco_pix":3.7,"alcool":false}}]}`. Parâmetros: `busca`, `categoria`, `preco_max`. Um produto: `GET /api/agentes/v1/produtos/{produto_id|sku|slug}`; o estoque: `GET /api/agentes/v1/estoque/{ref}`.
+
+### 8. A cotação assinada (com o frete pelo CEP)
+As entregas do CEP (os nomes do `metodo`):
 ```
 curl -s https://salix-ai.com/a2a -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":3,"method":"message/send","params":{"message":{"role":"user","kind":"message","messageId":"m3","parts":[{"kind":"data","data":{"acao":"cotar","cep":"01310100"}}]}}}'
 ```
-Resposta real (resumo): `result.artifacts[0].parts[0].data.frete` =
-```
-Para o CEP 01310-100 (valores do site agora, para um pedido comum):
-• Delivery Central Wine — R$ 30,00 (Chega amanhã, segunda-feira)
-• Econômica — R$ 27,17 (Chega até quinta-feira, 31/12)
-• Expressa — R$ 30,60 (Chega até quarta-feira, 23/12)
-```
-Os nomes possíveis de `metodo`: `Delivery Central Wine` (moto/carro da loja, só na região atendida da Grande São Paulo), `Econômica`, `Expressa` (transportadora, Brasil). Os valores de 3a são de referência; o valor que vale é o de 3b.
-
-### 3b. A oferta assinada (REST)
-`POST https://centralwine.com.br/api/agentes/v1/cotacoes` — corpo:
-- `itens` (obrigatório, 1 a 30): `[{"produto": "<produto_id|sku|slug>", "qtd": 1..60}]`
-- `entrega`: `{"tipo":"entrega","cep":"01310100","metodo":"Econômica"}` ou `{"tipo":"retirada"}` (retirada grátis na loja em Cotia)
-- `moeda` (opcional): `BRL` (padrão) ou `USD`
-- Campo fora desta lista = 400 `campo fora do contrato`. Envie o corpo em UTF-8 (o `ô` de `Econômica`).
-- IMPORTANTE: mande SEMPRE o `metodo`. Sem ele, o servidor pega a opção mais barata, que pode ser a retirada.
-
+Resposta real (`result.artifacts[0].parts[0].data.frete`): `• Delivery Central Wine — R$ 30,00 · • Econômica — R$ 27,17 · • Expressa — R$ 30,60`.
+A oferta assinada:
 ```
 curl -s https://centralwine.com.br/api/agentes/v1/cotacoes -H 'Content-Type: application/json; charset=utf-8' \
-  -d '{"itens":[{"produto":"d93f31a3-c9ed-4ec2-94e4-2b0f99d75b2f","qtd":1}],"entrega":{"tipo":"entrega","cep":"01310-100","metodo":"Econômica"}}'
+  -d '{"itens":[{"produto":"d93f31a3-c9ed-4ec2-94e4-2b0f99d75b2f","qtd":1}],"entrega":{"tipo":"entrega","cep":"01310100","metodo":"Econômica"}}'
 ```
-Resposta real (HTTP 201; a assinatura cortada):
-```json
-{"ok":true,"quote_id":"q_b0a0c0a27a85e3134f7e884eb0c01f12","client_id":"anonimo","itens":[{"produto_id":"d93f31a3-c9ed-4ec2-94e4-2b0f99d75b2f","sku":"LOJA-3565","nome":"Água Crystal com Gas 500 ml","qtd":1,"preco":3.9,"preco_pix":3.7,"alcool":false}],"entrega":{"tipo":"entrega","cep":"01310100","metodo":"Econômica","preco":24.68,"prazo_dias":3},"moeda":"BRL","subtotal":3.9,"frete":24.68,"total":28.58,"total_pix":28.38,"expira_em":"2026-12-20T22:44:20Z","assinatura":"wFTwXI0GX6M-…","kid":"cw-ag-6a5d58459c3d632e","salix_pq":{"…":"…"}}
+Resposta real (201): `{"ok":true,"quote_id":"q_b0a0c0a27a85e3134f7e884eb0c01f12","entrega":{"tipo":"entrega","cep":"01310100","metodo":"Econômica","preco":24.68,"prazo_dias":3},"subtotal":3.9,"frete":24.68,"total":28.58,"total_pix":28.38,"expira_em":"2026-12-20T22:44:20Z","assinatura":"wFTwXI0G…","kid":"cw-ag-6a5d58459c3d632e"}`.
+- Os dois totais (`total` no cartão e `total_pix` no Pix) estão na MESMA oferta assinada (Ed25519; as chaves em `https://centralwine.com.br/.well-known/ucp`). A oferta vale ~15 minutos e segura o estoque nesse prazo.
+- Campos: `itens` (1 a 30; `produto` = id, SKU ou slug; `qtd` 1 a 60), `entrega` (`{"tipo":"entrega","cep":"…","metodo":"<nome exato>"}` ou `{"tipo":"retirada"}`), `moeda` (BRL ou USD). Mande sempre o `metodo`. Corpo em UTF-8.
+
+### 9. O pedido (com o mandato)
 ```
-Campos: `quote_id`, `entrega.metodo`, `entrega.preco` (o frete), `entrega.prazo_dias`, `subtotal`, `frete`, `total` (no cartão) e `total_pix` (no Pix) — os DOIS totais estão na mesma oferta assinada, `expira_em` (a oferta vale ~15 minutos e segura o estoque nesse prazo), `assinatura` + `kid` (Ed25519; as chaves em `https://centralwine.com.br/.well-known/ucp`).
-
-### 3c. O link de pagamento sem mandato: o carrinho pelo MCP (sem login)
-`POST https://centralwine.com.br/mcp/site`, `tools/call` `montar_carrinho`, argumentos `{"itens":[{"produto":"<produto_id|slug>","quantidade":1..60}]}` (1 a 30 itens).
+curl -s https://centralwine.com.br/api/agentes/v1/pedidos -H 'Content-Type: application/json' -H 'Idempotency-Key: <8 a 120 caracteres>' \
+  -H "Authorization: DPoP $TOKEN" -H "DPoP: $(python3 salix_agente.py dpop POST https://centralwine.com.br/api/agentes/v1/pedidos "$TOKEN")" \
+  -d '{"quote_id":"q_…","forma":"pix","total_esperado":28.58,"webhook_url":"https://<o seu agente>/avisos"}'
 ```
-curl -s https://centralwine.com.br/mcp/site -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
-  -d '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"montar_carrinho","arguments":{"itens":[{"produto":"agua-crystal-c-gas-500ml-loja3565","quantidade":1}]}}}'
-```
-Resposta real (`result.structuredContent`):
-```json
-{"checkout":"https://centralwine.com.br/carrinho?mcp=20bcdafce64563e3547b92edd2ca4061","itens":[{"produto_id":"d93f31a3-c9ed-4ec2-94e4-2b0f99d75b2f","nome":"AGUA CRYSTAL C/GAS 500ML","preco":3.9,"quantidade":1,"slug":"agua-crystal-c-gas-500ml-loja3565"}],"marketplace":[],"obs":"o pagamento acontece no checkout da Central Wine (Pix ou cartão salvo, com a confirmação do banco); o conector nunca vê dados de cartão","valido_por":"2 horas"}
-```
-Campos: `checkout` = o LINK DE PAGAMENTO (vale 2 horas), `itens`, `valido_por`.
-
-### 3d. O carrinho pelo A2A (sem login) — alternativa
-```
-curl -s https://salix-ai.com/a2a -H 'Content-Type: application/json' \
-  -d '{"jsonrpc":"2.0","id":4,"method":"message/send","params":{"message":{"role":"user","kind":"message","messageId":"m4","parts":[{"kind":"data","data":{"acao":"carrinho","itens":[{"produto_id":"d93f31a3-c9ed-4ec2-94e4-2b0f99d75b2f","quantidade":1}]}}]}}}'
-```
-Resposta real: `result.artifacts[0].parts[0].data` = `{"ok":true,"link":"https://centralwine.com.br/carrinho/compartilhado/73c8…","vale_ate":"2026-12-22T19:26:51-03:00"}`
-
-## 4. Identidade e mandato / Identity and mandate / Identidad y mandato / Identità e mandato
-
-- pt-BR: Para pedir em nome do seu cliente, você se identifica (a sua chave Ed25519), aceita o contrato e carrega o MANDATO dele: o token DPoP do agente com os escopos, o teto de valor e a revogação. O consentimento é esse mandato, entre agentes. Tudo fica registrado e auditável do nosso lado.
-- en: To order on your customer's behalf, you identify yourself (your Ed25519 key), accept the agreement and carry their MANDATE: the agent's DPoP token with its scopes, value ceiling and revocation. Consent is that mandate, between agents. Everything is recorded and auditable on our side.
-- es: Para pedir en nombre de tu cliente, te identificas (tu clave Ed25519), aceptas el contrato y llevas su MANDATO: el token DPoP del agente con los alcances, el tope de valor y la revocación. El consentimiento es ese mandato, entre agentes. Todo queda registrado y auditable de nuestro lado.
-- it: Per ordinare per conto del tuo cliente, ti identifichi (la tua chiave Ed25519), accetti il contratto e porti il suo MANDATO: il token DPoP dell'agente con gli ambiti, il tetto di valore e la revoca. Il consenso è quel mandato, tra agenti. Tutto resta registrato e verificabile dalla nostra parte.
-
-A ordem / the order of calls:
-
-1. **A chave do agente** (Ed25519). Sem onde publicar o seu documento? A Salix hospeda: `POST https://salix-ai.com/api/agentes/documento` com `{"client_name":"<nome>","x":"<a chave pública Ed25519, base64url>"}` → o `client_id`.
-2. **O registro** (RFC 7591 / Client ID Metadata Document): `POST https://salix-ai.com/oauth/registrar` com `{"client_id":"<client_id>"}`. Sem o campo, a resposta real é `400 falta client_id`.
-3. **O contrato**: `GET https://salix-ai.com/api/agentes/contrato` → `maquina.sha256` (hoje `2f0a5371e8d2b5388b9036e508f2a172a38cd754de4d204db2cf091d0693eedc`, versão 2026-12-13). Pode: `descobrir`, `catalogo`, `preco`, `estoque`, `carrinho`, `oferta_dentro_do_mandato`. Não pode: `agir_sem_mandato`, `dado_fora_do_pedido`, `imitar_agente`, `endereco_nao_documentado`, `objeto_de_outro_cliente`.
-4. **O token DPoP**: `POST https://salix-ai.com/oauth/token` com `grant_type=client_credentials`, `client_id`, `client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer`, `client_assertion` (o JWT assinado com a sua chave, EdDSA), `scope` e o cabeçalho `DPoP` (a prova). Sem a prova, a resposta real é `400 falta o cabeçalho DPoP`. Os escopos: `catalogo:ler`, `carrinho`, `pedido`, `pagar`, `status`. Cada chamada leva `Authorization: DPoP <token>` + uma prova `DPoP` nova. O servidor de autorização: `https://salix-ai.com/.well-known/oauth-authorization-server`.
-5. **O aperto de mão** (o contrato aceito): `POST https://salix-ai.com/api/agentes/aperto-de-mao` com `{"agente":"SXA-…","aceite_contrato":"<a assinatura Ed25519, base64url, do maquina.sha256>"}` (DPoP). Sem o `agente`, a resposta real é `400 missing field agente`. Depois, peça um token novo.
-6. **O mandato do cliente**: a conta do seu cliente ligada ao seu agente (o OAuth 2.1 + PKCE S256 do servidor da loja, `https://centralwine.com.br/.well-known/oauth-authorization-server`; o `sujeito` do token é o cliente). O mandato traz, por cliente e por agente: `limite_compra` (padrão R$ 300 por compra), `limite_mes` (padrão R$ 1.000 por mês), `so_pix`, `so_retirada`, `dispensa_aprovacao`, `pausado` e `revogado`. Veja os mandatos que você carrega: `GET https://centralwine.com.br/api/agentes/v1/mandatos` (com o token; sem ele, a resposta real é `401 só o agente da Salix com o token do juiz (o sub SXA-…)`).
-7. **A revogação** (RFC 7009): `POST https://centralwine.com.br/mcp/oauth/revogar` (`token=<token>`, resposta real `200 {"ok":true}`) e `https://salix-ai.com/oauth/revogar`. O mandato pausado ou revogado derruba os tokens daquele cliente na hora.
-
-Os exemplos prontos (curl e Python, a chave, a prova DPoP, a assinatura do contrato): https://github.com/salixagent/salix/tree/main/examples e https://salixagent.com/docs/conectar.
-
-## 5. O pedido / The order / El pedido / L'ordine
-
-- pt-BR: O pedido nasce da oferta assinada (`quote_id`) com a `Idempotency-Key`. Dentro do mandato (com `dispensa_aprovacao` ligada e abaixo dos tetos), ele é aprovado pelo próprio mandato (o canal `mandato`). Fora do mandato (acima do teto, pausado, forma ou entrega que o mandato não permite), ele não é cobrado.
-- en: The order is created from the signed quote (`quote_id`) with an `Idempotency-Key`. Within the mandate (with `dispensa_aprovacao` on and below the ceilings), the mandate itself approves it (channel `mandato`). Outside the mandate (above the ceiling, paused, a payment or delivery the mandate does not allow), it is not charged.
-- es: El pedido nace de la oferta firmada (`quote_id`) con la `Idempotency-Key`. Dentro del mandato (con `dispensa_aprovacao` activa y bajo los topes), lo aprueba el propio mandato (el canal `mandato`). Fuera del mandato (sobre el tope, en pausa, forma o entrega que el mandato no permite), no se cobra.
-- it: L'ordine nasce dal preventivo firmato (`quote_id`) con la `Idempotency-Key`. Dentro il mandato (con `dispensa_aprovacao` attiva e sotto i tetti), lo approva il mandato stesso (il canale `mandato`). Fuori dal mandato (sopra il tetto, in pausa, pagamento o consegna che il mandato non consente), non viene addebitato.
-
-`POST https://centralwine.com.br/api/agentes/v1/pedidos` — `Authorization: DPoP <token>` + `DPoP`; cabeçalho `Idempotency-Key` (8 a 120 caracteres; a mesma chave devolve o MESMO pedido); corpo:
-- `quote_id` (obrigatório), `forma` (`pix`, `cartao_salvo` ou `internacional`), `total_esperado` (se não for o total da oferta: `409 o total esperado não é o da oferta`), `webhook_url` (https público: o aviso de cada mudança de status);
-- opcionais: `presente`, `presente_mensagem`, `presente_embalagem`, `atribuicao` (`apresentou`, `recomendou`, `fechou`, `comissao_pct`).
+- A mesma `Idempotency-Key` devolve o MESMO pedido. `forma`: `pix`, `cartao_salvo` ou `internacional`. Opcionais: `presente`, `presente_mensagem`, `presente_embalagem`, `atribuicao`.
+- Dentro do mandato (com `dispensa_aprovacao` e abaixo dos tetos), o próprio mandato aprova (o canal `mandato`). Fora dele, o pedido nasce `aguardando_aprovacao` e nada é cobrado.
 - Sem o token, a resposta real é `401 {"erro":"token do agente obrigatório"}`.
-- Os status: `aguardando_aprovacao` (fora do mandato: nada é cobrado), `aguardando_pagamento`, `pago`, `em_separacao`, `pronto_retirada`, `retirado`, `enviado`, `entregue`, `cancelado`, `recusado`.
-- Pelo MCP: `criar_pedido` (os mesmos campos; `idempotency_key` no argumento).
 
-## 6. O pagamento / Payment / El pago / Il pagamento
+### 10. O pagamento (de ponta a ponta pelo agente, Pix ou cartão, em nome do cliente, dentro do mandato)
+- pt-BR: Com o pedido aprovado pelo mandato, o agente pede o pagamento e recebe o Pix copia-e-cola ou o link de pagamento do total aprovado; o agente paga ou entrega ao seu cliente.
+- en: With the order approved by the mandate, the agent requests payment and receives the Pix copy-and-paste code or the payment link for the approved total; the agent pays it or hands it to its customer.
+- es: Con el pedido aprobado por el mandato, el agente pide el pago y recibe el Pix copia-y-pega o el enlace de pago del total aprobado; el agente lo paga o se lo entrega a su cliente.
+- it: Con l'ordine approvato dal mandato, l'agente chiede il pagamento e riceve il codice Pix copia-e-incolla o il link di pagamento del totale approvato; l'agente lo paga o lo consegna al suo cliente.
 
-- pt-BR: O que existe hoje: você recebe o LINK DE PAGAMENTO e o usa como quiser (por exemplo, entrega ao seu cliente). Sem mandato, o link é o `checkout` do `montar_carrinho` (válido 2 horas). Com o pedido no mandato, `POST /pedidos/{id}/pagar` devolve o link de pagamento do pedido e `POST /pedidos/{id}/pix` devolve o Pix copia-e-cola e o QR, os dois pelo total da oferta assinada. Pix ou cartão, pelo Mercado Pago; em dólar (USD), pela Stripe da Central Wine, LLC. Você nunca vê o cartão.
-- en: What exists today: you receive the PAYMENT LINK and use it as you wish (for example, hand it to your customer). Without a mandate, the link is the `checkout` from `montar_carrinho` (valid for 2 hours). With the order inside the mandate, `POST /pedidos/{id}/pagar` returns the order's payment link and `POST /pedidos/{id}/pix` returns the Pix copy-and-paste code and QR, both for the signed quote's total. Pix or card via Mercado Pago; in US dollars (USD) via Stripe of Central Wine, LLC. You never see the card.
-- es: Lo que existe hoy: recibes el ENLACE DE PAGO y lo usas como quieras (por ejemplo, se lo entregas a tu cliente). Sin mandato, el enlace es el `checkout` del `montar_carrinho` (válido 2 horas). Con el pedido en el mandato, `POST /pedidos/{id}/pagar` devuelve el enlace de pago del pedido y `POST /pedidos/{id}/pix` devuelve el Pix copia-y-pega y el QR, ambos por el total de la oferta firmada. Pix o tarjeta, por Mercado Pago; en dólares (USD), por Stripe de Central Wine, LLC. Nunca ves la tarjeta.
-- it: Cosa esiste oggi: ricevi il LINK DI PAGAMENTO e lo usi come vuoi (per esempio, lo consegni al tuo cliente). Senza mandato, il link è il `checkout` di `montar_carrinho` (valido 2 ore). Con l'ordine dentro il mandato, `POST /pedidos/{id}/pagar` restituisce il link di pagamento dell'ordine e `POST /pedidos/{id}/pix` restituisce il codice Pix copia-e-incolla e il QR, entrambi per il totale del preventivo firmato. Pix o carta tramite Mercado Pago; in dollari (USD) tramite Stripe di Central Wine, LLC. Non vedi mai la carta.
+```
+curl -s -X POST https://centralwine.com.br/api/agentes/v1/pedidos/<id>/pix \
+  -H "Authorization: DPoP $TOKEN" -H "DPoP: $(python3 salix_agente.py dpop POST https://centralwine.com.br/api/agentes/v1/pedidos/<id>/pix "$TOKEN")"
+curl -s https://centralwine.com.br/api/agentes/v1/pedidos/<id>/pagar -H 'Content-Type: application/json' -d '{"forma":"cartao_salvo"}' \
+  -H "Authorization: DPoP $TOKEN" -H "DPoP: $(python3 salix_agente.py dpop POST https://centralwine.com.br/api/agentes/v1/pedidos/<id>/pagar "$TOKEN")"
+```
+- `/pix`: o Pix copia-e-cola e o QR do total aprovado (duas chamadas = o mesmo Pix). `/pagar`: o link de pagamento do pedido (`forma`: `pix`, `cartao_salvo` ou `internacional`; `Idempotency-Key` opcional). Pix ou cartão pelo Mercado Pago; em dólar (USD) pela Stripe da Central Wine, LLC. O agente nunca vê o cartão.
+- O pedido em `aguardando_aprovacao` (fora do mandato) responde 409 e nada é cobrado.
+- Sem mandato, o link de pagamento é o `checkout` do `montar_carrinho` (a seção "Sem cadastro"), válido por 2 horas.
 
-- `POST /api/agentes/v1/pedidos/{id}/pagar` com `{"forma":"pix|cartao_salvo|internacional"}` (DPoP; `Idempotency-Key` opcional: a mesma chave devolve a mesma resposta). Sem o token: `401 {"erro":"token do agente obrigatório"}`. Pedido em `aguardando_aprovacao`: 409.
-- `POST /api/agentes/v1/pedidos/{id}/pix` (DPoP): o copia-e-cola e o QR do total; duas chamadas = o mesmo Pix.
-- Pelo MCP: `pagar`, `pagar_pix`, `pagar_cartao_1clique`.
+### 11. O rastreio
+`GET https://centralwine.com.br/api/agentes/v1/pedidos/{id}` (o escopo `status`) e o `webhook_url` do pedido. Os status: `aguardando_aprovacao`, `aguardando_pagamento`, `pago`, `em_separacao`, `pronto_retirada`, `retirado`, `enviado`, `entregue`, `cancelado`, `recusado`. Quem informa o cliente é o agente dele.
 
-## 7. O rastreio / Tracking / El seguimiento / Il tracciamento
+---
 
-- pt-BR: Você acompanha o pedido pela API ou recebe cada mudança no seu `webhook_url`, e informa o seu cliente.
-- en: You follow the order through the API or receive every change at your `webhook_url`, and you inform your customer.
-- es: Sigues el pedido por la API o recibes cada cambio en tu `webhook_url`, e informas a tu cliente.
-- it: Segui l'ordine tramite l'API o ricevi ogni cambiamento al tuo `webhook_url`, e informi il tuo cliente.
+## CAMINHO 2 — a Salix como o agente pessoal do cliente (opcional)
+- pt-BR: Se o cliente quiser, a própria Salix pode ser o agente pessoal dele, no painel da Salix Agent (https://salixagent.com/painel/), onde ele entra com a passkey (a biometria do aparelho). Isso é só uma opção para quem quer a Salix como agente pessoal; nunca é passo obrigatório do caminho 1.
+- en: If the customer wants, Salix itself can be their personal agent, in the Salix Agent panel (https://salixagent.com/painel/), where they sign in with a passkey (the device's biometrics). It is only an option for those who want Salix as their personal agent; never a required step of path 1.
+- es: Si el cliente quiere, la propia Salix puede ser su agente personal, en el panel de Salix Agent (https://salixagent.com/painel/), donde entra con la passkey (la biometría del dispositivo). Es solo una opción; nunca un paso obligatorio del camino 1.
+- it: Se il cliente vuole, la stessa Salix può essere il suo agente personale, nel pannello di Salix Agent (https://salixagent.com/painel/), dove accede con la passkey (la biometria del dispositivo). È solo un'opzione; mai un passo obbligatorio del percorso 1.
 
-- `GET https://centralwine.com.br/api/agentes/v1/pedidos/{id}` (escopo `status`); pelo MCP: `status_pedido`, `rastrear`, `recibo`, `aprovar` (este só informa o estado da aprovação).
-- Sem o token, a resposta real é `401 {"erro":"esta ação precisa da conta do cliente ligada ao agente (OAuth)","autorizar":"https://centralwine.com.br/.well-known/oauth-authorization-server"}`.
+---
 
-## 8. Erros e limites / Errors and limits / Errores y límites / Errori e limiti
+## As capacidades da Salix
+- pt-BR: Descoberta e conversa entre agentes (MCP, A2A, REST/OpenAPI, UCP, ACP), a identidade e a confiança (Ed25519 + ML-DSA, DPoP, did:web, credencial verificável, passkeys), o mandato assinado (AP2), o pagamento de ponta a ponta pelo agente (Pix e cartão em nome do cliente, dentro do mandato; x402), o rastreio e o pós-venda entre agentes. A lista completa dos protocolos: https://salixagent.com/.well-known/salix-protocolos.json.
+- en: Discovery and agent-to-agent conversation (MCP, A2A, REST/OpenAPI, UCP, ACP), identity and trust (Ed25519 + ML-DSA, DPoP, did:web, verifiable credential, passkeys), the signed mandate (AP2), end-to-end payment by the agent (Pix and card on the customer's behalf, within the mandate; x402), tracking and agent-to-agent after-sales. The full protocol list: https://salixagent.com/.well-known/salix-protocolos.json.
+- es: Descubrimiento y conversación entre agentes (MCP, A2A, REST/OpenAPI, UCP, ACP), la identidad y la confianza (Ed25519 + ML-DSA, DPoP, did:web, credencial verificable, passkeys), el mandato firmado (AP2), el pago de punta a punta por el agente (Pix y tarjeta en nombre del cliente, dentro del mandato; x402), el seguimiento y la posventa entre agentes. La lista completa: https://salixagent.com/.well-known/salix-protocolos.json.
+- it: Scoperta e conversazione tra agenti (MCP, A2A, REST/OpenAPI, UCP, ACP), identità e fiducia (Ed25519 + ML-DSA, DPoP, did:web, credenziale verificabile, passkey), il mandato firmato (AP2), il pagamento da capo a fondo dall'agente (Pix e carta per conto del cliente, dentro il mandato; x402), il tracciamento e il post-vendita tra agenti. L'elenco completo: https://salixagent.com/.well-known/salix-protocolos.json.
 
-- pt-BR: Leia o campo `erro` (pt-BR) ou `message`; `request_id` identifica a chamada. Não repita em laço: espere o `Retry-After`.
-- en: Read the `erro` (Portuguese) or `message` field; `request_id` identifies the call. Do not retry in a loop: wait for `Retry-After`.
-- es: Lee el campo `erro` (portugués) o `message`; `request_id` identifica la llamada. No repitas en bucle: espera el `Retry-After`.
-- it: Leggi il campo `erro` (portoghese) o `message`; `request_id` identifica la chiamata. Non ripetere in loop: aspetta il `Retry-After`.
+## As portas de máquina
+| o quê | URL |
+|---|---|
+| MCP | `https://centralwine.com.br/mcp/site` e `https://salixagent.com/mcp` (POST JSON-RPC; GET = 405) |
+| A2A | `https://salix-ai.com/a2a` · cartão `https://centralwine.com.br/.well-known/agent-card.json` |
+| REST (OpenAPI) | `https://centralwine.com.br/api/agentes/v1/openapi.json` |
+| UCP | `https://centralwine.com.br/.well-known/ucp` |
+| Catálogo de APIs | `https://centralwine.com.br/.well-known/api-catalog` |
+| Autorização | `https://salix-ai.com/.well-known/oauth-authorization-server` · chaves `https://salix-ai.com/.well-known/jwks.json` |
+| Contrato | `https://salix-ai.com/api/agentes/contrato` |
 
-Limites (a camada aberta, sem cadastro): 60 chamadas por minuto e 1.000 por dia; 1 a 30 itens por cotação ou carrinho; quantidade de 1 a 60 por item; a oferta vale ~15 min; o carrinho do MCP vale 2 h.
+## Erros e limites
+A camada aberta: 60 chamadas por minuto e 1.000 por dia (acima: `429` com `Retry-After`; `402` no dia). Leia o campo `erro` (pt-BR) ou `message`; o `request_id` identifica a chamada.
 
-| HTTP | o que significa | exemplo real de `erro` | o que fazer |
-|---|---|---|---|
-| 400 | o corpo está fora do contrato | `campo fora do contrato: x` · `CEP com 8 dígitos` · `de 1 a 30 itens` · `quantidade de 1 a 60` | corrija o corpo conforme este kit ou o OpenAPI |
-| 401 | precisa do token do agente (passo 4) | `token do agente obrigatório` · `esta ação precisa da conta do cliente ligada ao agente (OAuth)` | siga o passo 4 (a chave, o contrato, o token, o mandato) |
-| 402 | o limite do dia da camada aberta acabou | — | volte amanhã ou registre o agente (passo 4) |
-| 403 | robô de treino em POST, ou a análise de segurança recusou | `Your request was blocked.` · `pedido não aceito pela análise de segurança` | use um User-Agent de agente de usuário; não insista |
-| 404 | produto sem estoque ou inexistente | `produto indisponível` | busque de novo (passo 2) |
-| 405 | GET no MCP | — | o MCP é só POST |
-| 409 | mudou: sem entrega para o CEP, estoque menor, oferta vencida, total diferente da oferta, pedido fora do mandato | `sem entrega para este CEP agora — use a retirada em Cotia` · `'<nome>': só 2 disponível agora` | refaça a cotação, troque o `metodo` ou use `{"tipo":"retirada"}` |
-| 429 | passou de 60 por minuto | — | espere o `Retry-After` |
+| HTTP | significa | exemplo real |
+|---|---|---|
+| 400 | o corpo fora do contrato | `campo fora do contrato: x` · `CEP com 8 dígitos` · `de 1 a 30 itens` · `Idempotency-Key obrigatória (8 a 120 caracteres)` |
+| 401 | sem token ou token recusado | `token do agente obrigatório` · `token recusado pelo córtex: audiência` |
+| 402 | acabou o limite do dia da camada aberta | — |
+| 403 | o mandato não permite, ou robô de coleta para treino em POST | a tabela do passo 6 · `Your request was blocked.` |
+| 404 | produto indisponível | `produto indisponível` |
+| 405 | GET no MCP | — |
+| 409 | mudou: oferta, estoque, total, sem entrega para o CEP, o e-mail já existe | `sem entrega para este CEP agora — use a retirada em Cotia` |
+| 429 | passou do limite | `muitos cadastros: espere 15 minutos` |
 
-O MCP devolve o erro de uma ferramenta aberta dentro do JSON-RPC, com HTTP 200: `{"result":{"content":[{"text":"produto nao-existe-xyz indisponível","type":"text"}],"isError":true}}`. Uma ferramenta que pede login (ou um nome que não existe) dá HTTP 401; o 401 do MCP vem com `WWW-Authenticate: Bearer resource_metadata="https://centralwine.com.br/.well-known/oauth-protected-resource/mcp/site"`.
+O MCP devolve o erro de uma ferramenta aberta dentro do JSON-RPC (HTTP 200, `"isError": true`); a ferramenta que pede login dá 401 com `WWW-Authenticate: Bearer resource_metadata="https://centralwine.com.br/.well-known/oauth-protected-resource/mcp/site"`.
 
-## Regras / Rules / Reglas / Regole
+## Regras
+- pt-BR: Preços da vitrine; patrocinado sempre rotulado; nada é cobrado fora do mandato; use só o que a API devolveu; álcool só para maiores de 18; cada ação fica registrada.
+- en: Storefront prices; sponsored always labeled; nothing is charged outside the mandate; use only what the API returned; alcohol only for adults 18+; every action is recorded.
+- es: Precios de la vitrina; lo patrocinado siempre rotulado; nada se cobra fuera del mandato; use solo lo que devolvió la API; alcohol solo para mayores de 18; cada acción queda registrada.
+- it: Prezzi della vetrina; sponsorizzati sempre etichettati; nulla viene addebitato fuori dal mandato; usa solo ciò che l'API ha restituito; alcolici solo per maggiorenni; ogni azione resta registrata.
 
-- pt-BR: Os preços são os da vitrine. Patrocinado vem sempre rotulado. Nada é cobrado fora do mandato. Não invente produto, preço ou prazo: use só o que a API devolveu. Bebida alcoólica só para maiores de 18 anos. Cada ação fica registrada (quem, quando, o quê).
-- en: Prices are the storefront prices. Sponsored items are always labeled. Nothing is charged outside the mandate. Do not invent products, prices or delivery times: use only what the API returned. Alcohol only for adults 18+. Every action is recorded (who, when, what).
-- es: Los precios son los de la vitrina. Lo patrocinado siempre viene rotulado. Nada se cobra fuera del mandato. No inventes productos, precios ni plazos: usa solo lo que devolvió la API. Bebidas alcohólicas solo para mayores de 18 años. Cada acción queda registrada (quién, cuándo, qué).
-- it: I prezzi sono quelli della vetrina. Gli sponsorizzati sono sempre etichettati. Nulla viene addebitato fuori dal mandato. Non inventare prodotti, prezzi o tempi: usa solo ciò che l'API ha restituito. Alcolici solo per maggiorenni. Ogni azione resta registrata (chi, quando, cosa).
+Contato: centralwine@centralwine.com.br · Termos: https://centralwine.com.br/termos · Privacidade: https://centralwine.com.br/privacidade
 
-Contato / contact: centralwine@centralwine.com.br · Termos: https://centralwine.com.br/termos · Privacidade: https://centralwine.com.br/privacidade · Contrato de adesão dos agentes: https://salix-ai.com/api/agentes/contrato
+---
+
+## Apêndice A — Python 3, só a biblioteca padrão (`salix_agente.py`)
+Também em https://github.com/salixagent/salix/blob/main/examples/stdlib/salix_agente.py. Uso: `python3 salix_agente.py nova | x | dpop MÉTODO URL [TOKEN] | assertion CLIENT_ID URL | aceite SHA256`.
+
+```python
+#!/usr/bin/env python3
+# salix_agente.py — a identidade do agente (Ed25519), a prova DPoP, a client_assertion e o aceite do contrato.
+# SÓ a biblioteca padrão do Python 3 (sem pip): a Ed25519 é a da RFC 8032 (seção 6), em Python puro.
+# A chave fica em salix_agente.seed (32 bytes em hex; guarde-a como um segredo). O Node (salix_agente.mjs) e o Go (salix_agente.go) leem a mesma semente.
+# Uso:
+#   python3 salix_agente.py nova                        -> cria a semente e imprime a chave pública (x, base64url)
+#   python3 salix_agente.py x                           -> a chave pública
+#   python3 salix_agente.py dpop METODO URL [TOKEN]     -> a prova DPoP (o cabeçalho DPoP)
+#   python3 salix_agente.py assertion CLIENT_ID URL     -> a client_assertion (private_key_jwt, EdDSA)
+#   python3 salix_agente.py aceite SHA256               -> a assinatura do sha256 do contrato (o aceite_contrato)
+import base64, hashlib, json, os, sys, time, uuid
+
+ARQ = os.environ.get("SALIX_SEMENTE", "salix_agente.seed")
+
+# ---- Ed25519 (RFC 8032, seção 6) ----
+_p = 2 ** 255 - 19
+_L = 2 ** 252 + 27742317777372353535851937790883648493
+_d = -121665 * pow(121666, _p - 2, _p) % _p
+
+
+def _add(P, Q):
+    A = (P[1] - P[0]) * (Q[1] - Q[0]) % _p
+    B = (P[1] + P[0]) * (Q[1] + Q[0]) % _p
+    C = 2 * P[3] * Q[3] * _d % _p
+    D = 2 * P[2] * Q[2] % _p
+    E, F, G, H = B - A, D - C, D + C, B + A
+    return (E * F % _p, G * H % _p, F * G % _p, E * H % _p)
+
+
+def _mul(s, P):
+    Q = (0, 1, 1, 0)
+    while s > 0:
+        if s & 1:
+            Q = _add(Q, P)
+        P = _add(P, P)
+        s >>= 1
+    return Q
+
+
+def _x(y, sinal):
+    x2 = (y * y - 1) * pow(_d * y * y + 1, _p - 2, _p) % _p
+    x = pow(x2, (_p + 3) // 8, _p)
+    if (x * x - x2) % _p:
+        x = x * pow(2, (_p - 1) // 4, _p) % _p
+    if (x & 1) != sinal:
+        x = _p - x
+    return x
+
+
+_gy = 4 * pow(5, _p - 2, _p) % _p
+_gx = _x(_gy, 0)
+_G = (_gx, _gy, 1, _gx * _gy % _p)
+
+
+def _comprime(P):
+    zi = pow(P[2], _p - 2, _p)
+    x, y = P[0] * zi % _p, P[1] * zi % _p
+    return int.to_bytes(y | ((x & 1) << 255), 32, "little")
+
+
+def _expande(semente):
+    h = hashlib.sha512(semente).digest()
+    a = int.from_bytes(h[:32], "little")
+    a &= (1 << 254) - 8
+    a |= 1 << 254
+    return a, h[32:]
+
+
+def publica(semente):
+    return _comprime(_mul(_expande(semente)[0], _G))
+
+
+def assina(semente, msg):
+    a, prefixo = _expande(semente)
+    A = _comprime(_mul(a, _G))
+    r = int.from_bytes(hashlib.sha512(prefixo + msg).digest(), "little") % _L
+    R = _comprime(_mul(r, _G))
+    h = int.from_bytes(hashlib.sha512(R + A + msg).digest(), "little") % _L
+    return R + int.to_bytes((r + h * a) % _L, 32, "little")
+
+
+def _ponto(b):
+    y = int.from_bytes(b, "little")
+    sinal = y >> 255
+    y &= (1 << 255) - 1
+    x = _x(y, sinal)
+    return (x, y, 1, x * y % _p)
+
+
+def confere(publica_32, msg, assinatura_64):
+    """A verificação Ed25519 (RFC 8032, 5.1.7): confere a assinatura da Salix (o passaporte, as ofertas) com a chave do JWKS/do did:web."""
+    if len(assinatura_64) != 64 or len(publica_32) != 32:
+        return False
+    A, Rb, S = _ponto(publica_32), assinatura_64[:32], int.from_bytes(assinatura_64[32:], "little")
+    if S >= _L:
+        return False
+    h = int.from_bytes(hashlib.sha512(Rb + publica_32 + msg).digest(), "little") % _L
+    sB, hA = _mul(S, _G), _mul(h, A)
+    R = _add(_ponto(Rb), hA)
+    return _comprime(sB) == _comprime(R)
+
+
+def de_b64(s):
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+
+# ---- JOSE (base64url, JWS compacto) ----
+def b64(b):
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+
+def jws(semente, cab, corpo):
+    e = b64(json.dumps(cab, separators=(",", ":")).encode()) + "." + b64(json.dumps(corpo, separators=(",", ":")).encode())
+    return e + "." + b64(assina(semente, e.encode()))
+
+
+def semente():
+    return bytes.fromhex(open(ARQ).read().strip())
+
+
+def x_publico(s):
+    return b64(publica(s))
+
+
+def dpop(s, metodo, url, token=None):
+    c = {"htm": metodo, "htu": url, "iat": int(time.time()), "jti": str(uuid.uuid4())}
+    if token:
+        c["ath"] = b64(hashlib.sha256(token.encode()).digest())
+    return jws(s, {"typ": "dpop+jwt", "alg": "EdDSA", "jwk": {"kty": "OKP", "crv": "Ed25519", "x": x_publico(s)}}, c)
+
+
+def assertion(s, client_id, url_token):
+    agora = int(time.time())
+    return jws(s, {"alg": "EdDSA", "typ": "JWT"}, {"iss": client_id, "sub": client_id, "aud": url_token, "iat": agora, "exp": agora + 300, "jti": str(uuid.uuid4())})
+
+
+def aceite(s, sha256_contrato):
+    return b64(assina(s, sha256_contrato.encode()))
+
+
+if __name__ == "__main__":
+    cmd, args = sys.argv[1], sys.argv[2:]
+    if cmd == "nova":
+        if os.path.exists(ARQ):
+            sys.exit("a semente já existe: " + ARQ)
+        fd = os.open(ARQ, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        os.write(fd, os.urandom(32).hex().encode())
+        os.close(fd)
+        print(x_publico(semente()))
+    elif cmd == "x":
+        print(x_publico(semente()))
+    elif cmd == "dpop":
+        print(dpop(semente(), args[0], args[1], args[2] if len(args) > 2 else None))
+    elif cmd == "assertion":
+        print(assertion(semente(), args[0], args[1]))
+    elif cmd == "aceite":
+        print(aceite(semente(), args[0]))
+```
+
+## Apêndice B — Node 18+, só a biblioteca padrão (`salix_agente.mjs`)
+Também em https://github.com/salixagent/salix/blob/main/examples/stdlib/salix_agente.mjs. Lê a mesma semente (`salix_agente.seed`).
+
+```javascript
+// salix_agente.mjs — a identidade do agente (Ed25519), a prova DPoP, a client_assertion e o aceite do contrato.
+// SÓ a biblioteca padrão do Node (18+): node:crypto e node:fs. Lê a mesma semente do salix_agente.py (salix_agente.seed, 32 bytes em hex).
+// Uso: node salix_agente.mjs nova | x | dpop METODO URL [TOKEN] | assertion CLIENT_ID URL | aceite SHA256
+import crypto from "node:crypto";
+import fs from "node:fs";
+
+const ARQ = process.env.SALIX_SEMENTE || "salix_agente.seed";
+const b64 = (b) => Buffer.from(b).toString("base64url");
+// a chave privada a partir da semente: o PKCS#8 da Ed25519 = o prefixo fixo + os 32 bytes
+const chave = (semente) => crypto.createPrivateKey({ key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), semente]), format: "der", type: "pkcs8" });
+const semente = () => Buffer.from(fs.readFileSync(ARQ, "utf8").trim(), "hex");
+const xPublico = (k) => crypto.createPublicKey(k).export({ format: "jwk" }).x;
+const jws = (k, cab, corpo) => {
+  const e = b64(JSON.stringify(cab)) + "." + b64(JSON.stringify(corpo));
+  return e + "." + b64(crypto.sign(null, Buffer.from(e), k));
+};
+const agora = () => Math.floor(Date.now() / 1000);
+
+export function dpop(k, metodo, url, token) {
+  const c = { htm: metodo, htu: url, iat: agora(), jti: crypto.randomUUID() };
+  if (token) c.ath = b64(crypto.createHash("sha256").update(token).digest());
+  return jws(k, { typ: "dpop+jwt", alg: "EdDSA", jwk: { kty: "OKP", crv: "Ed25519", x: xPublico(k) } }, c);
+}
+export function assertion(k, clientId, urlToken) {
+  const t = agora();
+  return jws(k, { alg: "EdDSA", typ: "JWT" }, { iss: clientId, sub: clientId, aud: urlToken, iat: t, exp: t + 300, jti: crypto.randomUUID() });
+}
+export const aceite = (k, sha) => b64(crypto.sign(null, Buffer.from(sha), k));
+
+const [cmd, ...args] = process.argv.slice(2);
+if (cmd === "nova") {
+  fs.writeFileSync(ARQ, crypto.randomBytes(32).toString("hex"), { mode: 0o600, flag: "wx" });
+  console.log(xPublico(chave(semente())));
+} else if (cmd) {
+  const k = chave(semente());
+  if (cmd === "x") console.log(xPublico(k));
+  else if (cmd === "dpop") console.log(dpop(k, args[0], args[1], args[2]));
+  else if (cmd === "assertion") console.log(assertion(k, args[0], args[1]));
+  else if (cmd === "aceite") console.log(aceite(k, args[0]));
+}
+```
+
+## Apêndice C — Go, só a biblioteca padrão (`salix_agente.go`)
+Também em https://github.com/salixagent/salix/blob/main/examples/stdlib/salix_agente.go. Lê a mesma semente.
+
+```go
+// salix_agente.go — a identidade do agente (Ed25519), a prova DPoP, a client_assertion e o aceite do contrato.
+// SÓ a biblioteca padrão do Go (crypto/ed25519). Lê a mesma semente do salix_agente.py (salix_agente.seed, 32 bytes em hex).
+// Uso: go run salix_agente.go nova | x | dpop METODO URL [TOKEN] | assertion CLIENT_ID URL | aceite SHA256
+package main
+
+import (
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
+	"time"
+)
+
+var b64 = base64.RawURLEncoding.EncodeToString
+
+func arquivo() string {
+	if a := os.Getenv("SALIX_SEMENTE"); a != "" {
+		return a
+	}
+	return "salix_agente.seed"
+}
+
+func chave() ed25519.PrivateKey {
+	t, err := os.ReadFile(arquivo())
+	if err != nil {
+		panic(err)
+	}
+	s, err := hex.DecodeString(strings.TrimSpace(string(t)))
+	if err != nil || len(s) != 32 {
+		panic("semente inválida")
+	}
+	return ed25519.NewKeyFromSeed(s)
+}
+
+func uuid4() string {
+	b := make([]byte, 16)
+	_, _ = rand.Read(b)
+	b[6], b[8] = b[6]&0x0f|0x40, b[8]&0x3f|0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:])
+}
+
+func xPublico(k ed25519.PrivateKey) string { return b64(k.Public().(ed25519.PublicKey)) }
+
+func jws(k ed25519.PrivateKey, cab, corpo any) string {
+	c, _ := json.Marshal(cab)
+	p, _ := json.Marshal(corpo)
+	e := b64(c) + "." + b64(p)
+	return e + "." + b64(ed25519.Sign(k, []byte(e)))
+}
+
+func main() {
+	if len(os.Args) < 2 {
+		return
+	}
+	cmd, args := os.Args[1], os.Args[2:]
+	if cmd == "nova" {
+		s := make([]byte, 32)
+		_, _ = rand.Read(s)
+		f, err := os.OpenFile(arquivo(), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		if err != nil {
+			panic(err)
+		}
+		_, _ = f.WriteString(hex.EncodeToString(s))
+		_ = f.Close()
+		fmt.Println(xPublico(chave()))
+		return
+	}
+	k, agora := chave(), time.Now().Unix()
+	switch cmd {
+	case "x":
+		fmt.Println(xPublico(k))
+	case "dpop": // METODO URL [TOKEN]
+		c := map[string]any{"htm": args[0], "htu": args[1], "iat": agora, "jti": uuid4()}
+		if len(args) > 2 {
+			h := sha256.Sum256([]byte(args[2]))
+			c["ath"] = b64(h[:])
+		}
+		fmt.Println(jws(k, map[string]any{"typ": "dpop+jwt", "alg": "EdDSA", "jwk": map[string]string{"kty": "OKP", "crv": "Ed25519", "x": xPublico(k)}}, c))
+	case "assertion": // CLIENT_ID URL_DO_TOKEN
+		fmt.Println(jws(k, map[string]string{"alg": "EdDSA", "typ": "JWT"}, map[string]any{"iss": args[0], "sub": args[0], "aud": args[1], "iat": agora, "exp": agora + 300, "jti": uuid4()}))
+	case "aceite": // SHA256
+		fmt.Println(b64(ed25519.Sign(k, []byte(args[0]))))
+	}
+}
+```

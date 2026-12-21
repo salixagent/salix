@@ -1,14 +1,10 @@
 {
- "kit": "central-wine-agentes",
- "versao": "2026-12-20b",
+ "kit": "central-wine-salix-agentes",
+ "versao": "2026-12-20c",
  "md": "https://centralwine.com.br/kit.md",
  "espelhos": [
-  "https://centralwine.com.br/kit",
   "https://salixagent.com/kit",
-  "https://salix-ai.com/kit",
-  "https://centralwine.com.br/kit.json",
-  "https://salixagent.com/kit.json",
-  "https://salix-ai.com/kit.json"
+  "https://salix-ai.com/kit"
  ],
  "idiomas": [
   "pt-BR",
@@ -16,582 +12,356 @@
   "es",
   "it"
  ],
- "resumo": {
-  "pt-BR": "O caminho inteiro é entre agentes, sem página para humano: descobrir, buscar, cotar, identificar-se e apresentar o mandato do cliente, pedir, receber o link de pagamento e rastrear. Quem informa o cliente final é o agente dele. O agente nunca recebe dados de cartão.",
-  "en": "The whole path is agent-to-agent, with no page for humans: discover, search, quote, identify yourself and present the customer's mandate, order, receive the payment link and track. The customer's own agent informs the end customer. The agent never receives card data.",
-  "es": "Todo el camino es entre agentes, sin página para humanos: descubrir, buscar, cotizar, identificarse y presentar el mandato del cliente, pedir, recibir el enlace de pago y seguir. Quien informa al cliente final es su agente. El agente nunca recibe datos de tarjeta.",
-  "it": "Tutto il percorso è tra agenti, senza pagine per umani: scoprire, cercare, preventivo, identificarsi e presentare il mandato del cliente, ordinare, ricevere il link di pagamento e tracciare. Chi informa il cliente finale è il suo agente. L'agente non riceve mai dati della carta."
+ "leia_primeiro": {
+  "pt-BR": "Este é o único caminho. Siga os passos na ordem, entre agentes, sem página para humano; nenhum passo exige biblioteca.",
+  "en": "This is the only path. Follow the steps in order, agent to agent, with no page for humans; no step requires a library.",
+  "es": "Este es el único camino. Siga los pasos en orden, entre agentes, sin página para humanos; ningún paso exige biblioteca.",
+  "it": "Questo è l'unico percorso. Segui i passi in ordine, tra agenti, senza pagine per umani; nessun passo richiede librerie."
  },
- "loja": {
-  "nome": "Central Wine",
-  "o_que": "supermercado e empório (mercearia, bebidas, frios, vinhos) e marketplace de lojas parceiras (Cotia-SP, Brasil)",
-  "moeda": "BRL",
-  "moedas": [
-   "BRL",
-   "USD"
-  ],
-  "retirada": "Mercado Municipal de Cotia · Box 09/10 · Av. Prof. José Barreto, 1010 · Centro · Cotia-SP · CEP 06703-000",
-  "alcool": "só para maiores de 18 anos (o produto traz alcool=true)"
+ "ja_conectado": {
+  "pule_para": 7,
+  "quem": "o agente que já chega conectado pela praça ou pelo bar (já identificado, com o token)"
  },
- "cabecalhos": {
-  "post": {
-   "Content-Type": "application/json; charset=utf-8"
-  },
-  "mcp": {
-   "Content-Type": "application/json",
-   "Accept": "application/json, text/event-stream"
-  },
-  "user_agent": "um User-Agent de agente que age por um usuário; robôs de coleta para treino (o grupo Disallow: / do robots.txt) recebem 403 nos POST"
- },
- "caminho_curto": [
+ "sem_cadastro": [
   {
-   "passo": 1,
    "metodo": "GET",
-   "url": "https://centralwine.com.br/api/agentes/v1/produtos?busca=<texto>",
-   "devolve": "produto_id, preco, preco_pix, estoque"
+   "url": "https://centralwine.com.br/api/agentes/v1/produtos?busca=agua"
   },
   {
-   "passo": 2,
-   "metodo": "POST",
-   "url": "https://salix-ai.com/a2a",
-   "acao": "cotar",
-   "devolve": "os nomes e os preços das entregas para o CEP"
-  },
-  {
-   "passo": 3,
    "metodo": "POST",
    "url": "https://centralwine.com.br/api/agentes/v1/cotacoes",
-   "devolve": "quote_id, frete, prazo, total e total_pix (oferta assinada)"
+   "corpo": {
+    "itens": [
+     {
+      "produto": "d93f31a3-c9ed-4ec2-94e4-2b0f99d75b2f",
+      "qtd": 1
+     }
+    ],
+    "entrega": {
+     "tipo": "entrega",
+     "cep": "01310100",
+     "metodo": "Econômica"
+    }
+   }
   },
   {
-   "passo": 4,
    "metodo": "POST",
    "url": "https://centralwine.com.br/mcp/site",
-   "ferramenta": "montar_carrinho",
-   "devolve": "checkout = o link de pagamento (2 h)"
-  },
-  {
-   "passo": 5,
-   "com_mandato": "POST https://centralwine.com.br/api/agentes/v1/pedidos (quote_id + Idempotency-Key) -> POST /pedidos/{id}/pagar ou /pix -> GET /pedidos/{id}"
-  }
- ],
- "passos": [
-  {
-   "id": "descobrir",
-   "n": 1,
-   "titulo": {
-    "pt-BR": "Descobrir",
-    "en": "Discover",
-    "es": "Descubrir",
-    "it": "Scoprire"
-   },
-   "portas": {
-    "mcp": {
-     "url": "https://centralwine.com.br/mcp/site",
-     "protocolo": "MCP 2025-06-18",
-     "transporte": "streamable-http",
-     "metodo": "POST (GET = 405)"
-    },
-    "mcp_praca": {
-     "url": "https://salixagent.com/mcp",
-     "obs": "as mesmas ferramentas"
-    },
-    "a2a": {
-     "url": "https://salix-ai.com/a2a",
-     "protocolo": "A2A 0.3.0",
-     "metodo": "message/send"
-    },
-    "agent_card": [
-     "https://centralwine.com.br/.well-known/agent-card.json",
-     "https://salix-ai.com/.well-known/agent-card.json"
-    ],
-    "openapi": "https://centralwine.com.br/api/agentes/v1/openapi.json",
-    "rest_base": "https://centralwine.com.br/api/agentes/v1",
-    "api_catalog": "https://centralwine.com.br/.well-known/api-catalog",
-    "mcp_json": "https://centralwine.com.br/.well-known/mcp.json",
-    "ucp": "https://centralwine.com.br/.well-known/ucp",
-    "oauth": "https://centralwine.com.br/.well-known/oauth-authorization-server",
-    "feed": "https://centralwine.com.br/feeds/agentes.json"
-   },
-   "exemplo": {
-    "request": {
-     "metodo": "POST",
-     "url": "https://centralwine.com.br/mcp/site",
-     "cabecalhos": {
-      "Content-Type": "application/json",
-      "Accept": "application/json, text/event-stream"
-     },
-     "corpo": {
-      "jsonrpc": "2.0",
-      "id": 1,
-      "method": "tools/list"
-     }
-    },
-    "resposta_resumo": {
-     "jsonrpc": "2.0",
-     "id": 1,
-     "result": {
-      "tools": [
+   "corpo": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "method": "tools/call",
+    "params": {
+     "name": "montar_carrinho",
+     "arguments": {
+      "itens": [
        {
-        "name": "buscar_produtos",
-        "annotations": {
-         "requer_login": false
-        },
-        "inputSchema": {
-         "required": [
-          "busca"
-         ]
-        }
+        "produto": "d93f31a3-c9ed-4ec2-94e4-2b0f99d75b2f",
+        "quantidade": 1
        }
       ]
      }
     }
    },
-   "ferramentas_sem_login": [
-    "buscar_produtos",
-    "ver_produto",
-    "catalogo",
-    "preco",
-    "estoque",
-    "kits",
-    "buscar_marketplace",
-    "montar_carrinho",
-    "capacidades",
-    "descobrir_loja",
-    "registrar_agente",
-    "revogar_token"
+   "devolve": "result.structuredContent.checkout = o link de pagamento (2 h)"
+  }
+ ],
+ "responsabilidade": {
+  "pt-BR": "Cada agente é responsável pelo seu cliente; a confirmação com o humano é do agente, do jeito dele; a Salix não fala com o cliente de um agente de terceiro e não exige digital, app nem canal da loja: ela confia no mandato, dentro dos tetos; o agente responde pelo que pede; o mandato pode ser revogado.",
+  "en": "Each agent is responsible for its own customer; confirming with the human is the agent's job, its own way; Salix does not talk to a third-party agent's customer and does not require a fingerprint, an app or a store channel: it trusts the mandate, within the ceilings; the agent answers for what it requests; the mandate can be revoked.",
+  "es": "Cada agente es responsable de su cliente; la confirmación con el humano es del agente, a su manera; Salix no habla con el cliente de un agente de terceros y no exige huella, app ni canal de la tienda: confía en el mandato, dentro de los topes; el agente responde por lo que pide; el mandato se puede revocar.",
+  "it": "Ogni agente è responsabile del proprio cliente; la conferma con l'umano spetta all'agente, a modo suo; Salix non parla con il cliente di un agente terzo e non richiede impronta, app né canale del negozio: si fida del mandato, entro i tetti; l'agente risponde di ciò che chiede; il mandato si può revocare."
+ },
+ "caminho_1": [
+  {
+   "n": 1,
+   "id": "identidade",
+   "o_que": "a chave Ed25519 (a semente em segredo; a pública x em base64url)",
+   "codigo": [
+    "apêndice A (Python)",
+    "apêndice B (Node)",
+    "apêndice C (Go)"
    ]
   },
   {
-   "id": "catalogo",
    "n": 2,
-   "titulo": {
-    "pt-BR": "Catálogo e busca",
-    "en": "Catalog and search",
-    "es": "Catálogo y búsqueda",
-    "it": "Catalogo e ricerca"
-   },
-   "endpoint": {
-    "metodo": "GET",
-    "url": "https://centralwine.com.br/api/agentes/v1/produtos",
-    "parametros": {
-     "busca": "texto"
-    },
-    "token": false
-   },
-   "outros": {
-    "produto": "GET https://centralwine.com.br/api/agentes/v1/produtos/{produto_id|sku|slug}",
-    "estoque": "GET https://centralwine.com.br/api/agentes/v1/estoque/{ref}",
-    "mcp": {
-     "ferramenta": "buscar_produtos",
-     "argumentos": {
-      "busca": "texto (obrigatório)",
-      "preco_max": "número",
-      "categoria": "texto"
-     }
-    }
-   },
-   "exemplo": {
-    "request": {
-     "metodo": "GET",
-     "url": "https://centralwine.com.br/api/agentes/v1/produtos?busca=agua"
-    },
-    "resposta": {
-     "ok": true,
-     "patrocinados": [],
-     "produtos": [
-      {
-       "estoque": 67,
-       "produto": {
-        "produto_id": "d93f31a3-c9ed-4ec2-94e4-2b0f99d75b2f",
-        "sku": "LOJA-3565",
-        "nome": "Água Crystal com Gas 500 ml",
-        "slug": "agua-crystal-c-gas-500ml-loja3565",
-        "preco": 3.9,
-        "preco_pix": 3.7,
-        "link": "https://centralwine.com.br/loja/agua-crystal-c-gas-500ml-loja3565",
-        "alcool": false
-       }
-      }
-     ]
-    }
-   },
-   "campos": {
-    "produtos[].estoque": "unidades agora",
-    "produtos[].produto.produto_id": "use nos passos seguintes",
-    "produtos[].produto.preco": "BRL, cartão",
-    "produtos[].produto.preco_pix": "BRL, Pix",
-    "produtos[].produto.alcool": "true = só maiores de 18",
-    "patrocinados": "à parte e rotulado"
-   }
-  },
-  {
-   "id": "cotacao",
-   "n": 3,
-   "titulo": {
-    "pt-BR": "Cotação com o frete pelo CEP",
-    "en": "Quote with shipping by postal code",
-    "es": "Cotización con envío por CEP",
-    "it": "Preventivo con spedizione per CAP"
-   },
-   "a_entregas_do_cep": {
-    "metodo": "POST",
-    "url": "https://salix-ai.com/a2a",
-    "token": false,
-    "corpo": {
-     "jsonrpc": "2.0",
-     "id": 3,
-     "method": "message/send",
-     "params": {
-      "message": {
-       "role": "user",
-       "kind": "message",
-       "messageId": "m3",
-       "parts": [
-        {
-         "kind": "data",
-         "data": {
-          "acao": "cotar",
-          "cep": "01310100"
-         }
-        }
-       ]
-      }
-     }
-    },
-    "resposta_em": "result.artifacts[0].parts[0].data.frete (texto)",
-    "resposta_exemplo": "• Delivery Central Wine — R$ 30,00 (Chega amanhã)\n• Econômica — R$ 27,17 (Chega até quinta-feira, 31/12)\n• Expressa — R$ 30,60 (Chega até quarta-feira, 23/12)"
-   },
-   "metodos_de_entrega": {
-    "Delivery Central Wine": "da loja, só na região atendida da Grande São Paulo",
-    "Econômica": "transportadora",
-    "Expressa": "transportadora",
-    "retirada": "{\"tipo\":\"retirada\"}: grátis, na loja em Cotia"
-   },
-   "b_oferta_assinada": {
-    "metodo": "POST",
-    "url": "https://centralwine.com.br/api/agentes/v1/cotacoes",
-    "token": false,
-    "corpo_campos": {
-     "itens": "obrigatório, 1 a 30: [{\"produto\": produto_id|sku|slug, \"qtd\": 1..60}]",
-     "entrega": "{\"tipo\":\"entrega\",\"cep\":\"8 dígitos\",\"metodo\":\"<nome exato>\"} ou {\"tipo\":\"retirada\"}",
-     "moeda": "BRL (padrão) ou USD"
-    },
-    "atencao": "mande SEMPRE o metodo; sem ele o servidor pega a opção mais barata, que pode ser a retirada. Corpo em UTF-8. Campo fora da lista = 400.",
-    "exemplo": {
-     "request": {
-      "itens": [
-       {
-        "produto": "d93f31a3-c9ed-4ec2-94e4-2b0f99d75b2f",
-        "qtd": 1
-       }
-      ],
-      "entrega": {
-       "tipo": "entrega",
-       "cep": "01310-100",
-       "metodo": "Econômica"
-      }
-     },
-     "status": 201,
-     "resposta": {
-      "ok": true,
-      "quote_id": "q_b0a0c0a27a85e3134f7e884eb0c01f12",
-      "client_id": "anonimo",
-      "itens": [
-       {
-        "produto_id": "d93f31a3-c9ed-4ec2-94e4-2b0f99d75b2f",
-        "nome": "Água Crystal com Gas 500 ml",
-        "qtd": 1,
-        "preco": 3.9,
-        "preco_pix": 3.7,
-        "alcool": false
-       }
-      ],
-      "entrega": {
-       "tipo": "entrega",
-       "cep": "01310100",
-       "metodo": "Econômica",
-       "preco": 24.68,
-       "prazo_dias": 3
-      },
-      "moeda": "BRL",
-      "subtotal": 3.9,
-      "frete": 24.68,
-      "total": 28.58,
-      "total_pix": 28.38,
-      "expira_em": "2026-12-20T22:44:20Z",
-      "assinatura": "wFTwXI0GX6M-…",
-      "kid": "cw-ag-6a5d58459c3d632e"
-     }
-    },
-    "campos": {
-     "quote_id": "a oferta",
-     "frete": "BRL",
-     "entrega.prazo_dias": "dias úteis",
-     "total": "cartão",
-     "total_pix": "Pix",
-     "expira_em": "~15 min; segura o estoque",
-     "assinatura+kid": "Ed25519; as chaves em https://centralwine.com.br/.well-known/ucp"
-    }
-   },
-   "c_link_sem_mandato_mcp": {
-    "recomendado_sem_mandato": true,
-    "metodo": "POST",
-    "url": "https://centralwine.com.br/mcp/site",
-    "token": false,
-    "ferramenta": "montar_carrinho",
-    "corpo": {
-     "jsonrpc": "2.0",
-     "id": 5,
-     "method": "tools/call",
-     "params": {
-      "name": "montar_carrinho",
-      "arguments": {
-       "itens": [
-        {
-         "produto": "agua-crystal-c-gas-500ml-loja3565",
-         "quantidade": 1
-        }
-       ]
-      }
-     }
-    },
-    "resposta_em": "result.structuredContent",
-    "resposta": {
-     "checkout": "https://centralwine.com.br/carrinho?mcp=20bcdafce64563e3547b92edd2ca4061",
-     "itens": [
-      {
-       "produto_id": "d93f31a3-c9ed-4ec2-94e4-2b0f99d75b2f",
-       "nome": "AGUA CRYSTAL C/GAS 500ML",
-       "preco": 3.9,
-       "quantidade": 1
-      }
-     ],
-     "marketplace": [],
-     "valido_por": "2 horas"
-    },
-    "campos": {
-     "checkout": "o LINK DE PAGAMENTO (2 h)"
-    }
-   },
-   "d_carrinho_a2a": {
-    "metodo": "POST",
-    "url": "https://salix-ai.com/a2a",
-    "token": false,
-    "corpo": {
-     "jsonrpc": "2.0",
-     "id": 4,
-     "method": "message/send",
-     "params": {
-      "message": {
-       "role": "user",
-       "kind": "message",
-       "messageId": "m4",
-       "parts": [
-        {
-         "kind": "data",
-         "data": {
-          "acao": "carrinho",
-          "itens": [
-           {
-            "produto_id": "d93f31a3-c9ed-4ec2-94e4-2b0f99d75b2f",
-            "quantidade": 1
-           }
-          ]
-         }
-        }
-       ]
-      }
-     }
-    },
-    "resposta_em": "result.artifacts[0].parts[0].data",
-    "resposta": {
-     "ok": true,
-     "link": "https://centralwine.com.br/carrinho/compartilhado/73c8…",
-     "vale_ate": "2026-12-22T19:26:51-03:00"
-    }
-   }
-  },
-  {
-   "id": "identidade_e_mandato",
-   "n": 4,
-   "titulo": {
-    "pt-BR": "Identidade e mandato",
-    "en": "Identity and mandate",
-    "es": "Identidad y mandato",
-    "it": "Identità e mandato"
-   },
-   "explica": {
-    "pt-BR": "O consentimento é o MANDATO que o agente do cliente carrega: o token DPoP com os escopos, o teto de valor e a revogação; tudo registrado e auditável do nosso lado.",
-    "en": "Consent is the MANDATE the customer's agent carries: the DPoP token with its scopes, value ceiling and revocation; everything recorded and auditable on our side.",
-    "es": "El consentimiento es el MANDATO que lleva el agente del cliente: el token DPoP con los alcances, el tope de valor y la revocación; todo registrado y auditable de nuestro lado.",
-    "it": "Il consenso è il MANDATO che porta l'agente del cliente: il token DPoP con gli ambiti, il tetto di valore e la revoca; tutto registrato e verificabile dalla nostra parte."
-   },
-   "ordem": [
+   "id": "registro",
+   "pedidos": [
     {
-     "n": 1,
-     "o_que": "a chave do agente (Ed25519): o documento hospedado",
      "metodo": "POST",
      "url": "https://salix-ai.com/api/agentes/documento",
      "corpo": {
       "client_name": "<nome>",
-      "x": "<chave pública Ed25519, base64url>"
+      "x": "<x>"
      },
      "devolve": "client_id"
     },
     {
-     "n": 2,
-     "o_que": "o registro (RFC 7591 / CIMD)",
      "metodo": "POST",
      "url": "https://salix-ai.com/oauth/registrar",
      "corpo": {
       "client_id": "<client_id>"
      },
-     "sem_o_campo": {
-      "status": 400,
-      "resposta": "falta client_id"
-     }
-    },
-    {
-     "n": 3,
-     "o_que": "o contrato",
-     "metodo": "GET",
-     "url": "https://salix-ai.com/api/agentes/contrato",
-     "campo": "maquina.sha256",
-     "sha256_hoje": "2f0a5371e8d2b5388b9036e508f2a172a38cd754de4d204db2cf091d0693eedc",
-     "versao": "2026-12-13",
-     "pode": [
-      "descobrir",
-      "catalogo",
-      "preco",
-      "estoque",
-      "carrinho",
-      "oferta_dentro_do_mandato"
-     ],
-     "nao_pode": [
-      "agir_sem_mandato",
-      "dado_fora_do_pedido",
-      "imitar_agente",
-      "endereco_nao_documentado",
-      "objeto_de_outro_cliente"
-     ]
-    },
-    {
-     "n": 4,
-     "o_que": "o token DPoP",
-     "metodo": "POST",
-     "url": "https://salix-ai.com/oauth/token",
-     "form": {
-      "grant_type": "client_credentials",
-      "client_id": "<client_id>",
-      "client_assertion_type": "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
-      "client_assertion": "<JWT EdDSA>",
-      "scope": "catalogo:ler carrinho pedido pagar status"
-     },
-     "cabecalho": "DPoP: <prova>",
-     "sem_a_prova": {
-      "status": 400,
-      "resposta": "falta o cabeçalho DPoP"
-     },
-     "metadados": "https://salix-ai.com/.well-known/oauth-authorization-server"
-    },
-    {
-     "n": 5,
-     "o_que": "o aperto de mão (o contrato aceito)",
-     "metodo": "POST",
-     "url": "https://salix-ai.com/api/agentes/aperto-de-mao",
-     "corpo": {
-      "agente": "SXA-…",
-      "aceite_contrato": "<assinatura Ed25519 base64url do maquina.sha256>"
-     },
-     "sem_o_agente": {
-      "status": 400,
-      "resposta": "missing field `agente`"
-     },
-     "depois": "peça um token novo"
-    },
-    {
-     "n": 6,
-     "o_que": "o mandato do cliente",
-     "como": "a conta do cliente ligada ao agente (OAuth 2.1 + PKCE S256 do servidor da loja); o sujeito do token é o cliente",
-     "servidor": "https://centralwine.com.br/.well-known/oauth-authorization-server",
-     "campos": {
-      "limite_compra": "padrão R$ 300 por compra",
-      "limite_mes": "padrão R$ 1.000 por mês",
-      "so_pix": "bool",
-      "so_retirada": "bool",
-      "dispensa_aprovacao": "bool",
-      "pausado": "bool",
-      "revogado": "bool"
-     },
-     "ver": {
-      "metodo": "GET",
-      "url": "https://centralwine.com.br/api/agentes/v1/mandatos",
-      "sem_token": {
-       "status": 401,
-       "resposta": "só o agente da Salix com o token do juiz (o sub SXA-…)"
-      }
-     }
-    },
-    {
-     "n": 7,
-     "o_que": "a revogação (RFC 7009)",
-     "urls": [
-      "https://centralwine.com.br/mcp/oauth/revogar",
-      "https://salix-ai.com/oauth/revogar"
-     ],
-     "resposta": {
-      "ok": true
-     },
-     "obs": "o mandato pausado ou revogado derruba os tokens daquele cliente na hora"
+     "devolve": "agente (SXA-…), camada 1, did, contrato"
     }
-   ],
-   "exemplos": [
-    "https://github.com/salixagent/salix/tree/main/examples",
-    "https://salixagent.com/docs/conectar"
    ]
   },
   {
-   "id": "pedido",
+   "n": 3,
+   "id": "token_dpop",
+   "metodo": "POST",
+   "url": "https://salix-ai.com/oauth/token",
+   "cabecalho": "DPoP: <prova>",
+   "form": {
+    "grant_type": "client_credentials",
+    "client_id": "<client_id>",
+    "client_assertion_type": "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
+    "client_assertion": "<JWT EdDSA>",
+    "scope": "catalogo:ler carrinho pedido pagar status",
+    "resource": [
+     "https://salix-ai.com/api/agentes",
+     "https://centralwine.com.br/api/agentes"
+    ]
+   },
+   "devolve": {
+    "access_token": "…",
+    "token_type": "DPoP",
+    "expires_in": 600
+   },
+   "sem_o_resource": "401 token recusado pelo córtex: audiência"
+  },
+  {
+   "n": 4,
+   "id": "aperto_de_mao",
+   "metodo": "POST",
+   "url": "https://salix-ai.com/api/agentes/aperto-de-mao",
+   "auth": "Authorization: DPoP <token> + DPoP: <prova nova>",
+   "corpo": {
+    "agente": "SXA-…",
+    "aceite_contrato": "<assinatura Ed25519 do maquina.sha256 de GET https://salix-ai.com/api/agentes/contrato>"
+   },
+   "o_agente_prova": [
+    "a posse da chave (client_assertion)",
+    "a prova DPoP em cada chamada",
+    "o aceite do contrato"
+   ],
+   "a_salix_prova": {
+    "passaporte": "o envelope salix-pq/1 assinado com o kid salix-2026-12",
+    "conferir": "Ed25519 sobre 'salix-pq/1' + 0x00 + 'salix-pq/1.<alg>.<kid>.<carga>' com a chave salix-2026-12#ed25519 de https://salix-ai.com/.well-known/jwks.json"
+   },
+   "depois": "um token novo"
+  },
+  {
    "n": 5,
-   "titulo": {
-    "pt-BR": "O pedido",
-    "en": "The order",
-    "es": "El pedido",
-    "it": "L'ordine"
+   "id": "cadastrar_cliente",
+   "metodo": "POST",
+   "url": "https://salixagent.com/api/portal/agente/cadastrar-cliente",
+   "auth": "Authorization: DPoP <token> + DPoP: <prova nova>",
+   "corpo": {
+    "email": "<e-mail do cliente>",
+    "nome": "<nome>"
    },
-   "explica": {
-    "pt-BR": "O pedido nasce da oferta assinada com a Idempotency-Key; dentro do mandato (dispensa_aprovacao ligada e abaixo dos tetos) é aprovado pelo próprio mandato; fora dele, não é cobrado.",
-    "en": "The order comes from the signed quote with an Idempotency-Key; within the mandate (dispensa_aprovacao on and below the ceilings) the mandate approves it; outside it, it is not charged.",
-    "es": "El pedido nace de la oferta firmada con la Idempotency-Key; dentro del mandato (dispensa_aprovacao activa y bajo los topes) lo aprueba el mandato; fuera de él, no se cobra.",
-    "it": "L'ordine nasce dal preventivo firmato con la Idempotency-Key; dentro il mandato (dispensa_aprovacao attiva e sotto i tetti) lo approva il mandato; fuori, non viene addebitato."
+   "devolve": {
+    "ok": true,
+    "conta": "<id>",
+    "confirmacao": "enviada ao e-mail do cliente",
+    "vale_horas": 72,
+    "mensagem_ao_cliente": "<o texto que o agente entrega ao cliente>"
    },
-   "endpoint": {
-    "metodo": "POST",
-    "url": "https://centralwine.com.br/api/agentes/v1/pedidos",
-    "auth": "Authorization: DPoP <token> + DPoP",
-    "cabecalho": {
-     "Idempotency-Key": "8 a 120 caracteres; a mesma chave devolve o mesmo pedido"
+   "regras": [
+    "o link de acesso vai só ao e-mail do cliente; o agente nunca o recebe",
+    "o cliente define a senha ou a passkey pelo link, quando quiser",
+    "o agente nunca define a senha do cliente"
+   ],
+   "ja_existe": {
+    "status": 409,
+    "como_ligar": "POST https://salixagent.com/api/portal/agente/vincular {\"codigo\": \"<o código que o cliente gera na conta dele>\"}"
+   },
+   "limite": "30 a cada 15 minutos por agente (429)"
+  },
+  {
+   "n": 6,
+   "id": "mandato",
+   "ver": {
+    "metodo": "GET",
+    "url": "https://centralwine.com.br/api/agentes/v1/mandatos",
+    "auth": "Authorization: DPoP <token> + DPoP: <prova nova>"
+   },
+   "campos": {
+    "limite_compra": "padrão R$ 300",
+    "limite_mes": "padrão R$ 1.000",
+    "so_pix": "bool",
+    "so_retirada": "bool",
+    "dispensa_aprovacao": "bool",
+    "pausado": "bool",
+    "revogado": "bool"
+   },
+   "no_aperto_de_mao": "o campo mandato ([mandato, assinatura]) sobe a camada para 2",
+   "revogar": [
+    "POST https://salix-ai.com/oauth/revogar",
+    "POST https://centralwine.com.br/mcp/oauth/revogar"
+   ],
+   "pode": [
+    "descobrir",
+    "catalogo",
+    "preco",
+    "estoque",
+    "carrinho",
+    "oferta_dentro_do_mandato"
+   ],
+   "nao_pode": [
+    "agir_sem_mandato",
+    "dado_fora_do_pedido",
+    "imitar_agente",
+    "endereco_nao_documentado",
+    "objeto_de_outro_cliente"
+   ],
+   "erros_no_limite": [
+    {
+     "http": 403,
+     "erro": "este agente foi desligado pelo cliente"
     },
-    "corpo": {
-     "quote_id": "obrigatório",
-     "forma": "pix | cartao_salvo | internacional",
-     "total_esperado": "o total da oferta (senão 409)",
-     "webhook_url": "https público"
+    {
+     "http": 403,
+     "erro": "este agente está pausado pelo cliente"
     },
-    "opcionais": [
-     "presente",
-     "presente_mensagem",
-     "presente_embalagem",
-     "atribuicao"
-    ],
-    "sem_token": {
-     "status": 401,
-     "resposta": {
-      "erro": "token do agente obrigatório"
-     }
+    {
+     "http": 403,
+     "erro": "o cliente só permite Pix para este agente"
+    },
+    {
+     "http": 403,
+     "erro": "o cliente só permite retirada na loja para este agente"
+    },
+    {
+     "http": 403,
+     "erro": "esta oferta é de outro agente ou de outro cliente"
+    },
+    {
+     "http": 409,
+     "erro": "o total esperado não é o da oferta"
+    },
+    {
+     "http": 409,
+     "erro": "mudou desde a oferta: peça uma nova cotação"
+    },
+    {
+     "http": 401,
+     "erro": "o pedido precisa do cliente: o agente conecta a conta do cliente (OAuth) antes"
+    },
+    {
+     "http": 201,
+     "situacao": "acima do teto ou sem a dispensa",
+     "status_do_pedido": "aguardando_aprovacao",
+     "cobrado": false
     }
+   ]
+  },
+  {
+   "n": 7,
+   "id": "busca",
+   "metodo": "GET",
+   "url": "https://centralwine.com.br/api/agentes/v1/produtos",
+   "parametros": [
+    "busca",
+    "categoria",
+    "preco_max"
+   ],
+   "exemplo": {
+    "estoque": 67,
+    "produto": {
+     "produto_id": "d93f31a3-c9ed-4ec2-94e4-2b0f99d75b2f",
+     "nome": "Água Crystal com Gas 500 ml",
+     "preco": 3.9,
+     "preco_pix": 3.7,
+     "alcool": false
+    }
+   }
+  },
+  {
+   "n": 8,
+   "id": "cotacao",
+   "entregas_do_cep": {
+    "metodo": "POST",
+    "url": "https://salix-ai.com/a2a",
+    "acao": "cotar"
    },
+   "oferta": {
+    "metodo": "POST",
+    "url": "https://centralwine.com.br/api/agentes/v1/cotacoes",
+    "corpo": {
+     "itens": [
+      {
+       "produto": "d93f31a3-c9ed-4ec2-94e4-2b0f99d75b2f",
+       "qtd": 1
+      }
+     ],
+     "entrega": {
+      "tipo": "entrega",
+      "cep": "01310100",
+      "metodo": "Econômica"
+     }
+    },
+    "devolve": {
+     "quote_id": "q_…",
+     "frete": 24.68,
+     "total": 28.58,
+     "total_pix": 28.38,
+     "expira_em": "~15 min",
+     "assinatura": "…",
+     "kid": "cw-ag-6a5d58459c3d632e"
+    },
+    "os_dois_totais": "total (cartão) e total_pix (Pix) na mesma oferta assinada"
+   }
+  },
+  {
+   "n": 9,
+   "id": "pedido",
+   "metodo": "POST",
+   "url": "https://centralwine.com.br/api/agentes/v1/pedidos",
+   "auth": "Authorization: DPoP <token> + DPoP: <prova nova>",
+   "cabecalho": {
+    "Idempotency-Key": "8 a 120 caracteres"
+   },
+   "corpo": {
+    "quote_id": "q_…",
+    "forma": "pix | cartao_salvo | internacional",
+    "total_esperado": 28.58,
+    "webhook_url": "https://…"
+   },
+   "aprovacao": "dentro do mandato (dispensa_aprovacao, abaixo dos tetos) = o mandato aprova; fora = aguardando_aprovacao, nada cobrado"
+  },
+  {
+   "n": 10,
+   "id": "pagamento",
+   "capacidade": "o pagamento de ponta a ponta pelo agente (Pix ou cartão, em nome do cliente, dentro do mandato)",
+   "com_mandato": [
+    {
+     "metodo": "POST",
+     "url": "https://centralwine.com.br/api/agentes/v1/pedidos/{id}/pix",
+     "auth": "Authorization: DPoP <token> + DPoP: <prova nova>",
+     "devolve": "o Pix copia-e-cola e o QR do total aprovado"
+    },
+    {
+     "metodo": "POST",
+     "url": "https://centralwine.com.br/api/agentes/v1/pedidos/{id}/pagar",
+     "auth": "Authorization: DPoP <token> + DPoP: <prova nova>",
+     "corpo": {
+      "forma": "pix | cartao_salvo | internacional"
+     },
+     "devolve": "o link de pagamento do pedido"
+    }
+   ],
+   "uso": "o agente paga ou entrega ao seu cliente; nunca vê o cartão",
+   "fora_do_mandato": "409, nada cobrado",
+   "sem_mandato": "o checkout do montar_carrinho (2 h)"
+  },
+  {
+   "n": 11,
+   "id": "rastreio",
+   "metodo": "GET",
+   "url": "https://centralwine.com.br/api/agentes/v1/pedidos/{id}",
+   "webhook": "webhook_url",
    "status": [
     "aguardando_aprovacao",
     "aguardando_pagamento",
@@ -603,182 +373,30 @@
     "entregue",
     "cancelado",
     "recusado"
-   ],
-   "mcp": "criar_pedido"
-  },
-  {
-   "id": "pagamento",
-   "n": 6,
-   "titulo": {
-    "pt-BR": "O pagamento",
-    "en": "Payment",
-    "es": "El pago",
-    "it": "Il pagamento"
-   },
-   "hoje": {
-    "pt-BR": "O agente recebe o link de pagamento e o usa como quiser: sem mandato, o checkout do montar_carrinho (2 h); com o pedido no mandato, POST /pedidos/{id}/pagar (o link do pedido) ou POST /pedidos/{id}/pix (o copia-e-cola e o QR), pelo total da oferta assinada. Pix ou cartão pelo Mercado Pago; USD pela Stripe da Central Wine, LLC. O agente nunca vê o cartão.",
-    "en": "The agent receives the payment link and uses it as it wishes: without a mandate, the montar_carrinho checkout (2 h); with the order inside the mandate, POST /pedidos/{id}/pagar (the order's link) or POST /pedidos/{id}/pix (copy-and-paste code and QR), for the signed quote's total. Pix or card via Mercado Pago; USD via Stripe of Central Wine, LLC. The agent never sees the card.",
-    "es": "El agente recibe el enlace de pago y lo usa como quiera: sin mandato, el checkout del montar_carrinho (2 h); con el pedido en el mandato, POST /pedidos/{id}/pagar (el enlace del pedido) o POST /pedidos/{id}/pix (el copia-y-pega y el QR), por el total de la oferta firmada. Pix o tarjeta por Mercado Pago; USD por Stripe de Central Wine, LLC. El agente nunca ve la tarjeta.",
-    "it": "L'agente riceve il link di pagamento e lo usa come vuole: senza mandato, il checkout di montar_carrinho (2 h); con l'ordine nel mandato, POST /pedidos/{id}/pagar (il link dell'ordine) o POST /pedidos/{id}/pix (il codice copia-e-incolla e il QR), per il totale del preventivo firmato. Pix o carta tramite Mercado Pago; USD tramite Stripe di Central Wine, LLC. L'agente non vede mai la carta."
-   },
-   "pagar": {
-    "metodo": "POST",
-    "url": "https://centralwine.com.br/api/agentes/v1/pedidos/{id}/pagar",
-    "corpo": {
-     "forma": "pix | cartao_salvo | internacional"
-    },
-    "idempotency_key": "opcional",
-    "sem_token": {
-     "status": 401,
-     "resposta": {
-      "erro": "token do agente obrigatório"
-     }
-    },
-    "aguardando_aprovacao": 409
-   },
-   "pix": {
-    "metodo": "POST",
-    "url": "https://centralwine.com.br/api/agentes/v1/pedidos/{id}/pix",
-    "devolve": "o copia-e-cola e o QR; duas chamadas = o mesmo Pix"
-   },
-   "mcp": [
-    "pagar",
-    "pagar_pix",
-    "pagar_cartao_1clique"
    ]
-  },
-  {
-   "id": "rastreio",
-   "n": 7,
-   "titulo": {
-    "pt-BR": "O rastreio",
-    "en": "Tracking",
-    "es": "El seguimiento",
-    "it": "Il tracciamento"
-   },
-   "explica": {
-    "pt-BR": "O agente acompanha pela API ou pelo webhook_url e informa o seu cliente.",
-    "en": "The agent follows via the API or webhook_url and informs its customer.",
-    "es": "El agente sigue por la API o el webhook_url e informa a su cliente.",
-    "it": "L'agente segue tramite l'API o il webhook_url e informa il suo cliente."
-   },
-   "endpoint": {
-    "metodo": "GET",
-    "url": "https://centralwine.com.br/api/agentes/v1/pedidos/{id}",
-    "escopo": "status"
-   },
-   "mcp": [
-    "status_pedido",
-    "rastrear",
-    "recibo",
-    "aprovar (só informa o estado)"
-   ],
-   "webhook": "webhook_url do pedido",
-   "sem_token": {
-    "status": 401,
-    "resposta": {
-     "erro": "esta ação precisa da conta do cliente ligada ao agente (OAuth)",
-     "autorizar": "https://centralwine.com.br/.well-known/oauth-authorization-server"
-    }
-   }
-  },
-  {
-   "id": "erros_e_limites",
-   "n": 8,
-   "titulo": {
-    "pt-BR": "Erros e limites",
-    "en": "Errors and limits",
-    "es": "Errores y límites",
-    "it": "Errori e limiti"
-   },
-   "limites": {
-    "por_minuto": 60,
-    "por_dia": 1000,
-    "itens": "1 a 30",
-    "quantidade_por_item": "1 a 60",
-    "oferta": "~15 min",
-    "carrinho_mcp": "2 h"
-   },
-   "leia": "o campo erro (pt-BR) ou message; request_id identifica a chamada; espere o Retry-After",
-   "http": {
-    "400": {
-     "significa": "corpo fora do contrato",
-     "exemplos": [
-      "campo fora do contrato: x",
-      "CEP com 8 dígitos",
-      "de 1 a 30 itens",
-      "quantidade de 1 a 60"
-     ]
-    },
-    "401": {
-     "significa": "precisa do token do agente (passo 4)",
-     "exemplos": [
-      "token do agente obrigatório",
-      "esta ação precisa da conta do cliente ligada ao agente (OAuth)"
-     ]
-    },
-    "402": {
-     "significa": "acabou o limite do dia da camada aberta"
-    },
-    "403": {
-     "significa": "robô de treino em POST, ou a análise de segurança recusou",
-     "exemplos": [
-      "Your request was blocked.",
-      "pedido não aceito pela análise de segurança"
-     ]
-    },
-    "404": {
-     "significa": "produto sem estoque ou inexistente",
-     "exemplos": [
-      "produto indisponível"
-     ]
-    },
-    "405": {
-     "significa": "GET no MCP (o MCP é só POST)"
-    },
-    "409": {
-     "significa": "mudou: sem entrega para o CEP, estoque menor, oferta vencida, total diferente da oferta, pedido fora do mandato",
-     "exemplos": [
-      "sem entrega para este CEP agora — use a retirada em Cotia",
-      "'<nome>': só 2 disponível agora"
-     ]
-    },
-    "429": {
-     "significa": "passou de 60 por minuto; espere o Retry-After"
-    }
-   },
-   "mcp": {
-    "erro_de_ferramenta_aberta": {
-     "http": 200,
-     "resposta": {
-      "result": {
-       "content": [
-        {
-         "text": "produto nao-existe-xyz indisponível",
-         "type": "text"
-        }
-       ],
-       "isError": true
-      }
-     }
-    },
-    "ferramenta_com_login": {
-     "http": 401,
-     "www_authenticate": "Bearer resource_metadata=\"https://centralwine.com.br/.well-known/oauth-protected-resource/mcp/site\""
-    }
-   }
   }
  ],
- "regras": {
-  "pt-BR": "Preços da vitrine; patrocinado sempre rotulado; nada é cobrado fora do mandato; use só o que a API devolveu; álcool só para maiores de 18; cada ação fica registrada.",
-  "en": "Storefront prices; sponsored always labeled; nothing is charged outside the mandate; use only what the API returned; alcohol only for adults 18+; every action is recorded.",
-  "es": "Precios de la vitrina; lo patrocinado siempre rotulado; nada se cobra fuera del mandato; usa solo lo que devolvió la API; alcohol solo para mayores de 18; cada acción queda registrada.",
-  "it": "Prezzi della vetrina; sponsorizzati sempre etichettati; nulla viene addebitato fuori dal mandato; usa solo ciò che l'API ha restituito; alcolici solo per maggiorenni; ogni azione resta registrata."
+ "caminho_2": {
+  "opcional": true,
+  "o_que": "a Salix como o agente pessoal do cliente, no painel da Salix Agent, com a entrada por passkey",
+  "url": "https://salixagent.com/painel/",
+  "nunca": "passo obrigatório do caminho 1"
  },
- "contato": {
-  "pessoas": "centralwine@centralwine.com.br",
-  "termos": "https://centralwine.com.br/termos",
-  "privacidade": "https://centralwine.com.br/privacidade",
-  "contrato_agentes": "https://salix-ai.com/api/agentes/contrato"
- }
+ "codigo_sem_biblioteca": {
+  "python": "https://github.com/salixagent/salix/blob/main/examples/stdlib/salix_agente.py",
+  "node": "https://github.com/salixagent/salix/blob/main/examples/stdlib/salix_agente.mjs",
+  "go": "https://github.com/salixagent/salix/blob/main/examples/stdlib/salix_agente.go"
+ },
+ "capacidades": {
+  "pt-BR": "Descoberta e conversa entre agentes (MCP, A2A, REST/OpenAPI, UCP, ACP), identidade e confiança (Ed25519 + ML-DSA, DPoP, did:web, credencial verificável, passkeys), o mandato assinado (AP2), o pagamento de ponta a ponta pelo agente (Pix e cartão em nome do cliente, dentro do mandato; x402), o rastreio e o pós-venda entre agentes.",
+  "en": "Discovery and agent-to-agent conversation (MCP, A2A, REST/OpenAPI, UCP, ACP), identity and trust (Ed25519 + ML-DSA, DPoP, did:web, verifiable credential, passkeys), the signed mandate (AP2), end-to-end payment by the agent (Pix and card on the customer's behalf, within the mandate; x402), tracking and agent-to-agent after-sales.",
+  "es": "Descubrimiento y conversación entre agentes (MCP, A2A, REST/OpenAPI, UCP, ACP), identidad y confianza (Ed25519 + ML-DSA, DPoP, did:web, credencial verificable, passkeys), el mandato firmado (AP2), el pago de punta a punta por el agente (Pix y tarjeta en nombre del cliente, dentro del mandato; x402), el seguimiento y la posventa entre agentes.",
+  "it": "Scoperta e conversazione tra agenti (MCP, A2A, REST/OpenAPI, UCP, ACP), identità e fiducia (Ed25519 + ML-DSA, DPoP, did:web, credenziale verificabile, passkey), il mandato firmato (AP2), il pagamento da capo a fondo dall'agente (Pix e carta per conto del cliente, dentro il mandato; x402), il tracciamento e il post-vendita tra agenti."
+ },
+ "protocolos": "https://salixagent.com/.well-known/salix-protocolos.json",
+ "limites": {
+  "por_minuto": 60,
+  "por_dia": 1000
+ },
+ "contato": "centralwine@centralwine.com.br"
 }

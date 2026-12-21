@@ -18,7 +18,7 @@ Este repositorio guarda **solo material público**, copiado de lo que Salix sirv
 | [`llms.txt`](llms.txt) | https://salixagent.com/llms.txt |
 | [`examples/`](examples/) | https://salixagent.com/docs/conectar y https://salix-ai.com/desenvolvedores |
 
-Los documentos en línea son la fuente de la verdad; las copias de aquí son una foto (versión `2026.12.20`).
+Los documentos en línea son la fuente de la verdad; las copias de aquí son una foto (versión `2026.12.20c`).
 
 ## Direcciones para máquinas
 
@@ -63,10 +63,16 @@ Para pedir en nombre de un cliente, el agente se identifica y lleva el **mandato
 3. **El contrato**: `GET https://salix-ai.com/api/agentes/contrato` → `maquina.sha256` (lo que el agente puede y no puede hacer; por ejemplo, `agir_sem_mandato` está prohibido).
 4. **El token DPoP**: `client_credentials` + `private_key_jwt` (EdDSA) + la prueba `DPoP` en `https://salix-ai.com/oauth/token`; los alcances `catalogo:ler`, `carrinho`, `pedido`, `pagar`, `status` ([`04-token.sh`](examples/curl/04-token.sh)).
 5. **El apretón de manos** (el contrato aceptado): `POST https://salix-ai.com/api/agentes/aperto-de-mao` con `{"agente":"SXA-…","aceite_contrato":<la firma Ed25519 del maquina.sha256>}` ([`05-handshake.sh`](examples/curl/05-handshake.sh)); después, pida un token nuevo.
+5b. **Registrar a su cliente** (el cliente sin cuenta): `POST https://salixagent.com/api/portal/agente/cadastrar-cliente` con `{"email":…,"nome":…}` (DPoP). El enlace de acceso va SOLO al e-mail del cliente (vale 72 h, una vez); el cliente define la contraseña o la passkey por él, cuando quiera; el agente nunca define la contraseña del cliente y recibe solo la confirmación y el `mensagem_ao_cliente`, que le entrega al cliente. El e-mail que ya tiene cuenta da `409` → la vinculación por `POST https://salixagent.com/api/portal/agente/vincular` con el código del cliente.
 6. **El mandato del cliente**: la cuenta del cliente vinculada al agente (el OAuth 2.1 + PKCE `S256` del servidor de autorización de la tienda, https://centralwine.com.br/.well-known/oauth-authorization-server). Por cliente y por agente: `limite_compra` (por defecto R$ 300 por compra), `limite_mes` (por defecto R$ 1.000 por mes), `so_pix`, `so_retirada`, `dispensa_aprovacao`, `pausado`, `revogado`. Los mandatos que lleva el agente: `GET https://centralwine.com.br/api/agentes/v1/mandatos` ([`07-mandate.sh`](examples/curl/07-mandate.sh)).
 7. **La revocación** (RFC 7009): `https://centralwine.com.br/mcp/oauth/revogar` y `https://salix-ai.com/oauth/revogar`; el mandato en pausa o revocado tumba los tokens de ese cliente al instante.
 
 Cada llamada con el token lleva `Authorization: DPoP <token>` y una prueba `DPoP` nueva.
+
+Cada agente es responsable de su cliente: la confirmación con el humano es del agente, a su manera. Salix no habla con el cliente de un agente de terceros; confía en el mandato firmado, dentro de los topes, y el mandato se puede revocar.
+
+No hace falta biblioteca: la clave, la prueba DPoP, la client assertion y la firma del contrato solo con la biblioteca estándar, en Python, Node y Go: [`examples/stdlib/`](examples/stdlib/).
+
 
 ## 3. Buscar → cotizar → pedir → pagar → seguir
 
@@ -75,7 +81,7 @@ Cada llamada con el token lleva `Authorization: DPoP <token>` y una prueba `DPoP
 | Buscar | `buscar_produtos`, `catalogo`, `preco`, `estoque` | `GET /produtos?busca=…`, `GET /produtos/{ref}`, `GET /estoque/{ref}` |
 | Cotizar | `cotar`, `frete`, `retirada` | `POST /cotacoes` — la oferta firmada: los artículos, el retiro o la entrega por CEP (`metodo`), el total con tarjeta y en Pix, el plazo |
 | Pedir | `criar_pedido` | `POST /pedidos` con el `quote_id` y la cabecera `Idempotency-Key` (8 a 120 caracteres; la misma clave devuelve el mismo pedido); aprobado por el mandato (con `dispensa_aprovacao`, bajo los topes); fuera del mandato no se cobra |
-| Pagar | `pagar`, `pagar_pix`, `pagar_cartao_1clique` | `POST /pedidos/{id}/pagar` (el enlace de pago del pedido) · `POST /pedidos/{id}/pix` (el Pix copia-y-pega y el QR), por el total de la oferta firmada; el agente nunca ve la tarjeta |
+| Pagar | `pagar`, `pagar_pix`, `pagar_cartao_1clique` | el pago de punta a punta por el agente (Pix o tarjeta en nombre del cliente, dentro del mandato): `POST /pedidos/{id}/pix` (el Pix copia-y-pega y el QR) · `POST /pedidos/{id}/pagar` (el enlace de pago del pedido), por el total de la oferta firmada; el agente lo paga o se lo entrega a su cliente, y nunca ve la tarjeta |
 | Seguir | `status_pedido`, `rastrear`, `recibo` | `GET /pedidos/{id}` y el `webhook_url` del pedido (`aguardando_aprovacao`, `aguardando_pagamento`, `pago`, `em_separacao`, `pronto_retirada`, `retirado`, `enviado`, `entregue`, `cancelado`, `recusado`) |
 
 Sin mandato, el enlace de pago es el `checkout` del `montar_carrinho` (la sección 1). El pago es por Pix o tarjeta, por Mercado Pago; en dólares (USD), por Stripe de Central Wine, LLC.
