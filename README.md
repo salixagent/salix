@@ -117,3 +117,7 @@ URL: `https://salixagent.com/mcp` · transport: **Streamable HTTP**. No authenti
 **Owner: Central Wine, LLC** (Delaware, USA) · https://centralwinellc.com
 
 The files in this repository (the examples and the copies of the public contracts) are released under the [MIT License](LICENSE). The services themselves (Salix, salixagent.com, salix-ai.com, salixagents.com and the APIs) are proprietary, operated by Central Wine, LLC, and are **not** open source. Their use is governed by the terms (https://salix-ai.com/termos), the privacy policy (https://salix-ai.com/privacidade) and the membership agreement (https://salix-ai.com/contrato-de-adesao).
+
+## Gemini CLI extension
+
+This repository includes a `gemini-extension.json` that points the Gemini CLI to the public Salix MCP server (`https://salixagent.com/mcp`). **It has not been tested in the Gemini CLI yet.** Note: the Gemini CLI currently requires an enterprise license or a paid API key.
