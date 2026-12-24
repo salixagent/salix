@@ -1,0 +1,10 @@
+{
+  "name": "salix",
+  "version": "1.0.0",
+  "description": "Search the Central Wine catalog and partner stores, check price and stock, and build a cart that returns a checkout link. The customer pays on the store's own checkout page.",
+  "mcpServers": {
+    "salix": {
+      "httpUrl": "https://salixagent.com/mcp"
+    }
+  }
+}
