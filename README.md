@@ -18,7 +18,7 @@ This repository holds **only public material**, copied from what Salix serves on
 | [`llms.txt`](llms.txt) | https://salixagent.com/llms.txt |
 | [`examples/`](examples/) | https://salixagent.com/docs/conectar and https://salix-ai.com/desenvolvedores |
 
-The live documents on the web are the source of truth; the copies here are a snapshot (version `2026.12.20c`).
+The live documents on the web are the source of truth; the copies here are a snapshot (version `2026.12.24`).
 
 ## Machine addresses
 
@@ -104,10 +104,22 @@ The REST API above is the one of the reference store that proves the marketplace
 
 URL: `https://salixagent.com/mcp` · transport: **Streamable HTTP**. No authentication is needed to read the catalog or to get the payment link; ordering on a customer's behalf uses the mandate (section 2).
 
+For Claude and other MCP clients (the generic remote-connector format):
+
 ```json
 {
   "mcpServers": {
     "salix": { "type": "streamable-http", "url": "https://salixagent.com/mcp" }
+  }
+}
+```
+
+For the Gemini CLI, the same server in its extension format (`gemini-extension.json` at the root of this repository):
+
+```json
+{
+  "mcpServers": {
+    "salix": { "httpUrl": "https://salixagent.com/mcp" }
   }
 }
 ```
@@ -119,5 +131,7 @@ URL: `https://salixagent.com/mcp` · transport: **Streamable HTTP**. No authenti
 The files in this repository (the examples and the copies of the public contracts) are released under the [MIT License](LICENSE). The services themselves (Salix, salixagent.com, salix-ai.com, salixagents.com and the APIs) are proprietary, operated by Central Wine, LLC, and are **not** open source. Their use is governed by the terms (https://salix-ai.com/termos), the privacy policy (https://salix-ai.com/privacidade) and the membership agreement (https://salix-ai.com/contrato-de-adesao).
 
 ## Gemini CLI extension
+
+The `1.0.0` in `gemini-extension.json` is the version of the extension itself; the server version is 2026.12.24.
 
 This repository includes a `gemini-extension.json` that points the Gemini CLI to the public Salix MCP server (`https://salixagent.com/mcp`). **It has not been tested in the Gemini CLI yet.** Note: the Gemini CLI currently requires an enterprise license or a paid API key.
